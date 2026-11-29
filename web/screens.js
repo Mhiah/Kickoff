@@ -37,6 +37,8 @@ const groupOf = (ctx, id) => ctx.fixtures[id]?.group ?? [id];
 const yourPicks = (ctx, id) => groupOf(ctx, id).map((m) => ({ id: m, entry: yourPick(ctx, m), f: ctx.fixtures[m] ?? ctx.fixtures[id] })).filter((p) => p.entry);
 const inOrder = (ctx) => Object.keys(ctx.fixtures).filter((id) => ctx.fixtures[id].lead !== false).sort((a, b) => ctx.fixtures[a].kickoff - ctx.fixtures[b].kickoff);
 const teams = (f) => `${esc(f.home)} v ${esc(f.away)}`;
+/** The two sides by their full names, where the match has them: "Cleveland Cavaliers v Miami Heat". */
+const teamsInFull = (f) => `${esc(f.homeFull ?? f.home)} v ${esc(f.awayFull ?? f.away)}`;
 const pointsCell = (points) => `<div class="points ${points === 0 ? "zero" : ""}">${points}</div>`;
 
 // ------------------------------------------------------------------------------------ home
@@ -111,7 +113,7 @@ function fixtureRow(ctx, id) {
   else if (mine) action = `<a class="sealed-box" href="#/pick/${id}" aria-label="Your prediction is sealed. See it or change it.">Sealed</a>`;
   else if (hasClosed(ctx.now, f.kickoff)) action = `<span class="small muted">Closed</span>`;
   else action = `<a class="btn small go" href="#/pick/${id}">Predict</a>`;
-  return `<div class="row" data-comp="${f.comp}"><div class="grow">${comp(f.comp)}<div class="title">${teams(f)}</div><div class="sub">${clock(f.kickoff)}. Predictions close ${clock(closesAt(f.kickoff))}.</div></div>${action}</div>`;
+  return `<div class="row" data-comp="${f.comp}"><div class="grow">${comp(f.comp)}<div class="title">${teamsInFull(f)}</div><div class="sub">${clock(f.kickoff)}. Predictions close ${clock(closesAt(f.kickoff))}.</div></div>${action}</div>`;
 }
 
 function weekHtml(ctx) {
@@ -190,7 +192,7 @@ function nextCard(ctx, nextId) {
   return `<div class="slip glass edge ${next.comp}" style="margin-top:18px">
   <div class="body">
     ${comp(next.comp)}
-    <div class="teams">${teams(next)}</div>
+    <div class="teams">${teamsInFull(next)}</div>
     <div class="when">${esc(dayLabel(next.kickoff))}, ${clock(next.kickoff)}.</div>
     <span class="clock">Predictions close in ${esc(howLong(ctx.now, closesAt(next.kickoff)))}</span>
   </div>
@@ -322,7 +324,7 @@ ${
     ? `<div class="slip glass edge ${next.comp} phone-only" style="margin-top:18px">
   <div class="body">
     ${comp(next.comp)}
-    <div class="teams">${teams(next)}</div>
+    <div class="teams">${teamsInFull(next)}</div>
     <div class="when">${esc(dayLabel(next.kickoff))}, ${clock(next.kickoff)}.</div>
     <span class="clock">Predictions close in ${esc(closesIn)}</span>
   </div>

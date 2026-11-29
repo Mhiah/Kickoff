@@ -128,6 +128,8 @@ test("the NBA example from the documentation reads as a home win by 10", () => {
   const { match } = basketballGame("nba", nbaFromTheDocs);
   assert.equal(match.feedId, "balldontlie:nba:15907925");
   assert.equal(match.label, "NBA: Cavaliers v Hornets");
+  // The short names are what they always were. The full ones come beside them, for the list.
+  assert.deepEqual([match.home, match.away, match.homeFull, match.awayFull], ["Cavaliers", "Hornets", "Cleveland Cavaliers", "Charlotte Hornets"]);
   assert.equal(match.kickoff, Date.UTC(2025, 0, 5, 23, 0) / 1000);
   assert.equal(match.state, "final");
   assert.equal(match.score, "115 – 105");
@@ -135,11 +137,23 @@ test("the NBA example from the documentation reads as a home win by 10", () => {
   assert.deepEqual(decodePick(BASKETBALL, match.resultByte), { winner: "home", band: "B" });
 });
 
+test("a team the feed gives no full name for simply has none, and football matches never have one", () => {
+  const g = JSON.parse(JSON.stringify(nbaFromTheDocs));
+  delete g.home_team.full_name; g.visitor_team.full_name = "   ";
+  const { match } = basketballGame("nba", g);
+  assert.deepEqual([match.home, match.away, match.label, "homeFull" in match, "awayFull" in match], ["Cavaliers", "Hornets", "NBA: Cavaliers v Hornets", false, false]);
+  // A long full name cannot push a game off the list: only the label has a length limit.
+  const long = JSON.parse(JSON.stringify(nbaFromTheDocs)); long.home_team.full_name = "The Very Long Named City of Somewhere ".repeat(3).trim() + " Cavaliers";
+  assert.equal(basketballGame("nba", long).match.label, "NBA: Cavaliers v Hornets");
+  assert.equal("homeFull" in footballMatch("pl", premierLeague.matches[1]).match, false);
+});
+
 test("the WNBA example from the documentation reads as a home win by 13, though it names things differently", async () => {
   const { fetch } = web();
   const { matches } = await basketballGames({ key: "k", comp: "wnba", from: "2025-10-05", to: "2025-10-05", fetch });
   assert.equal(matches.length, 1);
   assert.equal(matches[0].label, "WNBA: Aces v Mercury");
+  assert.deepEqual([matches[0].home, matches[0].away, matches[0].homeFull, matches[0].awayFull], ["Aces", "Mercury", "Las Vegas Aces", "Phoenix Mercury"]);
   assert.equal(matches[0].kickoff, Date.UTC(2025, 9, 5, 19, 0) / 1000);
   assert.equal(matches[0].score, "91 – 78");
   assert.deepEqual(matches[0].result, { winner: "home", band: "C" });

@@ -125,6 +125,31 @@ test("a solo prediction: someone with no name is asked for one beside the Seal b
   assert.ok(!pick("ars-che", { ...p, mine: { ...p.mine, name: "" } }).html.includes("data-solo-name"));
 });
 
+test("a game with full team names shows them on the list of matches, and is the same match everywhere else", async () => {
+  const online = await kickoffOnline();
+  const game = (await online.kickoff.fixtures()).find((f) => f.id === online.basketball);
+  await online.kickoff.putFixtures({ fixtures: [{ ...game, homeFull: "New York Knicks", awayFull: "Milwaukee Bucks" }] });
+  const p = await phone(online);
+  await p.carry();
+  const c = await p.ctx();
+  // The phone still works out the id the server has, from the short names.
+  assert.ok(c.fixtures[online.basketball], "the game is on the phone's list under the server's id");
+  assert.deepEqual([c.fixtures[online.basketball].home, c.fixtures[online.basketball].homeFull], ["Knicks", "New York Knicks"]);
+  // The list of matches writes the names out.
+  assert.match(league(null, c).html, /<div class="title">New York Knicks v Milwaukee Bucks<\/div>/);
+  // The prediction screen is as it was: short names in the heading and on the two buttons.
+  const screen = pick(online.basketball, c).html;
+  assert.match(screen, /Knicks v Bucks/);
+  assert.match(screen, /data-winner="home"[^>]*>Knicks<small>home<\/small>/);
+  assert.ok(!screen.includes("New York Knicks") && !screen.includes("Milwaukee Bucks"));
+  // A football match, which has no fuller names, reads as before.
+  assert.match(league(null, c).html, /<div class="title">Arsenal v Chelsea<\/div>/);
+  // And a prediction sealed on the game still lands on it.
+  await seal({ store: p.store, league: c.league, fixture: c.fixtures[online.basketball], competitions: COMPETITIONS, pick: { winner: "home", band: "B" }, now: c.now, player: c.mine.player });
+  await p.carry();
+  assert.equal((await online.kickoff.match({ match: online.basketball })).sealedCount, 1);
+});
+
 test("once real matches have been on the list, a week with none shows nothing made up", async () => {
   const online = await kickoffOnline();
   const ada = await phone(online);

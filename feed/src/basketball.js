@@ -33,6 +33,10 @@ export function basketballGame(comp, g) {
     comp,
     home: g.home_team?.name || g.home_team?.full_name,
     away: g.visitor_team?.name || g.visitor_team?.full_name,
+    // The full name, "Miami Heat", is shown on the list of matches. The short one stays what the
+    // match is known by everywhere else, and what its id is made from.
+    homeFull: g.home_team?.full_name,
+    awayFull: g.visitor_team?.full_name,
     // A bare day ("2025-01-05") is not a start time, so it is not used as one.
     kickoff: seconds(g.datetime) ?? (typeof g.date === "string" && g.date.includes("T") ? seconds(g.date) : null),
   };

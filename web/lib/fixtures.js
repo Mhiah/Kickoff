@@ -81,6 +81,9 @@ export function createFixtures({ store, client, competitions, sample }) {
         if (typeof f.home !== "string" || typeof f.away !== "string" || typeof f.id !== "string") continue;
         if (f.kickoff < now - 3 * HOUR || f.kickoff > now + 8 * 24 * HOUR) continue;
         const fixture = { comp: f.comp, home: f.home, away: f.away, kickoff: f.kickoff, state: f.state, real: true, sport: f.sport };
+        // The teams' full names, where the list has them: shown on the list of matches only.
+        if (typeof f.homeFull === "string" && f.homeFull) fixture.homeFull = f.homeFull;
+        if (typeof f.awayFull === "string" && f.awayFull) fixture.awayFull = f.awayFull;
         // How locking this match's picks on X Layer went, once Kickoff's robot has said.
         if (f.lock === "locked" || f.lock === "missed") fixture.lock = f.lock;
         let id;

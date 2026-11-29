@@ -18,6 +18,8 @@ export const BEHIND = 2;
 /** The parts of a match that the list keeps and shows. */
 const shown = (m) => ({
   feedId: m.feedId, comp: m.comp, sport: m.sport, kickoff: m.kickoff, label: m.label, home: m.home, away: m.away, state: m.state,
+  ...(m.homeFull ? { homeFull: m.homeFull } : {}),
+  ...(m.awayFull ? { awayFull: m.awayFull } : {}),
   ...(m.score ? { score: m.score } : {}),
   ...(m.state === "final" ? { resultByte: m.resultByte } : {}),
   ...(m.note ? { note: m.note } : {}),
@@ -34,8 +36,8 @@ export async function withIds(league, matches) {
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const comparable = (f) => {
-  const { id, feedId, comp, sport, kickoff, label, home, away, state, score, resultByte, note } = f;
-  return { id, feedId, comp, sport, kickoff, label, home, away, state, score, resultByte, note };
+  const { id, feedId, comp, sport, kickoff, label, home, away, state, score, resultByte, note, homeFull, awayFull } = f;
+  return { id, feedId, comp, sport, kickoff, label, home, away, state, score, resultByte, note, homeFull, awayFull };
 };
 
 /**

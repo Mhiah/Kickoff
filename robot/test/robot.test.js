@@ -245,6 +245,29 @@ test("the plan is worked out without any web request, from the feed and the list
   assert.deepEqual([second.put.length, second.unchanged], [0, 1]);
 });
 
+test("a listed game gains its full names without becoming a different match", async () => {
+  const BASKETBALL = 2;
+  const facts = { feedId: "balldontlie:nba:7", comp: "nba", sport: BASKETBALL, kickoff: NOW + 86400, label: "NBA: Cavaliers v Heat", home: "Cavaliers", away: "Heat", state: "scheduled" };
+  const full = { homeFull: "Cleveland Cavaliers", awayFull: "Miami Heat" };
+  const [old] = await withIds(LEAGUE, [facts]);
+  const change = await plan({ league: LEAGUE, feed: [{ ...facts, ...full }], listed: [old], now: NOW });
+  // One line is sent again, with the same id and the same short names: every prediction already
+  // sealed on it still counts, and a phone still works out the same id for it.
+  assert.deepEqual(change.put.map((f) => [f.id, f.home, f.away, f.homeFull, f.awayFull, f.label, f.state]), [[old.id, "Cavaliers", "Heat", "Cleveland Cavaliers", "Miami Heat", "NBA: Cavaliers v Heat", "scheduled"]]);
+  assert.deepEqual([change.added, change.calledOff, change.replaced], [[], [], []]);
+  const again = await plan({ league: LEAGUE, feed: [{ ...facts, ...full }], listed: change.put, now: NOW });
+  assert.deepEqual([again.put.length, again.unchanged], [0, 1]);
+  // A game that has finished gains the names too, and keeps its result.
+  const done = { ...old, state: "final", score: "110 – 100", resultByte: 2 };
+  const after = await plan({ league: LEAGUE, feed: [{ ...facts, ...full, state: "final", score: "110 – 100", resultByte: 2 }], listed: [done], now: NOW + 2 * 86400 });
+  assert.deepEqual(after.put.map((f) => [f.id, f.homeFull, f.state, f.score, f.resultByte]), [[old.id, "Cleveland Cavaliers", "final", "110 – 100", 2]]);
+  assert.equal(after.updated.some((u) => u.refused), false);
+  // A football match has no fuller name, and nothing about it is sent again.
+  const pl = { feedId: "football-data:1", comp: "pl", sport: FOOTBALL, home: "Arsenal", away: "Chelsea", kickoff: NOW + 86400, label: "Premier League: Arsenal v Chelsea", state: "scheduled" };
+  const first = await plan({ league: LEAGUE, feed: [pl], listed: [], now: NOW });
+  assert.equal((await plan({ league: LEAGUE, feed: [pl], listed: first.put, now: NOW })).put.length, 0);
+});
+
 test("a football match listed the older way, as one prediction, is replaced by the three while it is still open", async () => {
   const facts = { feedId: "football-data:1", comp: "pl", home: "Arsenal", away: "Chelsea", kickoff: NOW + 86400, label: "Premier League: Arsenal v Chelsea", state: "scheduled" };
   const [old] = await withIds(LEAGUE, [{ ...facts, sport: FOOTBALL }]);

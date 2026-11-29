@@ -41,7 +41,7 @@ export function count(value) {
  * Finish a match: work out its label, check it can be a Kickoff match, and write its result as a
  * byte. Returns { match } or { problem } saying why the match was left out.
  */
-export function finish({ feedId, comp, home, away, kickoff, state, score = null, result = null, note = null }) {
+export function finish({ feedId, comp, home, away, kickoff, state, score = null, result = null, note = null, homeFull = null, awayFull = null }) {
   const competition = COMPETITIONS[comp];
   const where = `${feedId}`;
   if (typeof home !== "string" || typeof away !== "string" || !home.trim() || !away.trim()) {
@@ -55,6 +55,11 @@ export function finish({ feedId, comp, home, away, kickoff, state, score = null,
     return { problem: `${where} (${label}): ${error.message}` };
   }
   const match = { feedId, comp, sport: competition.sport, home: home.trim(), away: away.trim(), kickoff, label, state };
+  // A longer name to show where there is room: "Miami Heat" beside "Heat". The short names, the
+  // label and the match's id are made exactly as before, so nothing already listed changes.
+  const longer = (full, short) => (typeof full === "string" && full.trim() && full.trim() !== short.trim() ? full.trim() : null);
+  if (longer(homeFull, home)) match.homeFull = longer(homeFull, home);
+  if (longer(awayFull, away)) match.awayFull = longer(awayFull, away);
   if (score) match.score = score;
   if (note) match.note = note;
   if (state === "final") {

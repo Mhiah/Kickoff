@@ -142,7 +142,7 @@ body.public .tabs { display: none; }
 .slip.edge.cl { --c: var(--cl); } .slip.edge.pl { --c: var(--pl); } .slip.edge.nba { --c: var(--nba); } .slip.edge.wnba { --c: var(--wnba); }
 .slip .body { padding: 16px 18px; }
 .slip .stub { padding: 13px 18px 16px; border-top: 1.5px dashed var(--line); }
-.slip .teams { font-weight: 700; font-size: 21px; line-height: 1.15; margin-top: 6px; }
+.slip .teams { font-weight: 700; font-size: 21px; line-height: 1.15; margin-top: 6px; text-wrap: balance; }
 .slip .when { font-size: 14.5px; color: var(--muted); margin-top: 3px; }
 .sealed-box { text-decoration: none; display: inline-flex; align-items: center; padding: 6px 13px; border-radius: 9px; font-weight: 600; font-size: 14px; background: var(--soft); border: 1px dashed var(--line); }
 .clock { display: inline-block; margin-top: 10px; font-size: 14px; font-weight: 600; padding: 4px 11px; border-radius: 99px; background: var(--soft); }
@@ -166,7 +166,8 @@ body.public .tabs { display: none; }
 .row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-top: 1px solid var(--hair); }
 .row:first-child { border-top: 0; }
 .row .grow { flex: 1; min-width: 0; }
-.row .title { font-weight: 700; margin-top: 2px; }
+/* Two long names share the lines evenly, so a team is not split from its last word. */
+.row .title { font-weight: 700; margin-top: 2px; text-wrap: balance; }
 .row .title a { text-decoration: none; }
 .row .sub { font-size: 14.5px; color: var(--muted); }
 .row .comp.big { font-size: 16.5px; font-weight: 700; }
