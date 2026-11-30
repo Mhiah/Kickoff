@@ -10,6 +10,7 @@ import { saveCard } from "./lib/card.js";
 import { createGroups } from "./lib/groups.js";
 import { brandFrom, shareWords } from "./lib/prize.js";
 import { finishMove, isShared, showCode, startMove } from "./lib/move.js";
+import { onOpening } from "./lib/moved.js";
 import { createStore, seal } from "./lib/picks.js";
 import { createClient } from "./lib/server.js";
 import { syncPicks } from "./lib/sync.js";
@@ -31,6 +32,21 @@ const device = createDevice(store);
 const client = createClient({ base: SERVER, device });
 const groups = createGroups({ store, device, client });
 const wallet = createWallet({ device, client });
+// Kickoff's address changed. The old address carries its player to the new one (lib/moved.js),
+// and nothing is drawn on a page the browser is about to leave.
+const opening = await onOpening({
+  host: location.hostname,
+  search: location.search,
+  hash: location.hash,
+  cameFrom: document.referrer,
+  store,
+  startMove: () => startMove({ store, client, device }),
+  finishMove: (typed) => finishMove({ store, client, typed }),
+  go: (address) => location.replace(address),
+  tidy: (hash) => history.replaceState(null, "", hash === "#/" ? location.pathname : hash),
+  reload: () => location.reload(),
+});
+if (opening === "gone") await new Promise(() => {});
 // A one-time code this phone is showing, to carry its player to another phone: { code, until, left }.
 let moving = null;
 const table = createTable({ store, client });

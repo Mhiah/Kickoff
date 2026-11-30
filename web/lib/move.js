@@ -126,7 +126,13 @@ export async function finishMove({ store, client, typed }) {
   if (before && before !== JSON.stringify(carried.device)) store.write(BEFORE_KEY, JSON.stringify({ device: JSON.parse(before), name: store.read(NAME_KEY) ?? "" }));
   store.write(DEVICE_KEY, JSON.stringify({ privateJwk: carried.device.privateJwk, publicKey: carried.device.publicKey }));
   if (typeof carried.name === "string" && carried.name) store.write(NAME_KEY, carried.name.slice(0, 24));
-  for (const entry of carried.picks) if (entry?.player === player && typeof entry.match === "string") store.save(entry);
+  // A prediction this phone already holds for the same match, sealed no earlier, is the newer one: it stays.
+  const held = store.all(player);
+  for (const entry of carried.picks) {
+    if (entry?.player !== player || typeof entry.match !== "string") continue;
+    if (held[entry.match] && (held[entry.match].sealedAt ?? 0) >= (entry.sealedAt ?? 0)) continue;
+    store.save(entry);
+  }
   store.write(SHARED_KEY, "1");
   return { player, name: typeof carried.name === "string" ? carried.name : "" };
 }

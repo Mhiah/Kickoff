@@ -9,6 +9,7 @@ import { createFixtures } from "../lib/fixtures.js";
 import { createStore, pickWords, seal } from "../lib/picks.js";
 import { createClient } from "../lib/server.js";
 import { BOX_MAX, finishMove, isShared, newCode, readCode, showCode, startMove } from "../lib/move.js";
+import { arriving, onOpening, wayOut } from "../lib/moved.js";
 import { RETRY_AFTER, UNSIGNED, standing, syncPicks } from "../lib/sync.js";
 import { league, matchScreen, pick } from "../screens.js";
 import { FakeStorage, NOW, noGroup } from "./helpers.js";
@@ -795,4 +796,135 @@ test("CHEAT: for a player on one phone, a receipt for a different prediction is 
   assert.equal(await ada.stands(online.football), "problem");
   assert.equal(ada.store.get(online.football).problem, "Kickoff's receipt does not prove this prediction was locked.");
   assert.equal(ada.store.get(online.football).elsewhere, undefined);
+});
+
+// ---- Kickoff's address changed: the old address carries its player to the new one
+
+const OLD = "kickoff-two-xi.vercel.app";
+const FROM_OLD = `https://${OLD}/`;
+
+/** A browser opening a page of Kickoff at an address: what it decided, and what it did. */
+async function opens(p, { host, hash = "", search = "", cameFrom = "" }) {
+  const did = { went: null, tidied: null, reloaded: false };
+  const said = await onOpening({
+    host, search, hash, cameFrom,
+    store: p.store,
+    startMove: () => startMove({ store: p.store, client: p.client, device: p.device }),
+    finishMove: (typed) => finishMove({ store: p.store, client: p.client, typed }),
+    go: (address) => { did.went = address; },
+    tidy: (clean) => { did.tidied = clean; },
+    reload: () => { did.reloaded = true; },
+  });
+  return { said, ...did };
+}
+
+test("opening the old address carries the player to kick0ff.com: the same player, name and predictions, on the screen asked for", async () => {
+  const online = await kickoffOnline({ signer: SERVER });
+  const ada = await phone(online);
+  await ada.carry();
+  await ada.seal(online.football, { home: 2, away: 1 });
+  await ada.carry();
+  ada.store.write("kickoff-name", "Ada");
+
+  const left = await opens(ada, { host: OLD, hash: "#/league" });
+  assert.equal(left.said, "gone");
+  assert.match(left.went, /^https:\/\/kick0ff\.com\/#\/arrive\/[A-HJ-NP-Z2-9]{8}\?to=%23%2Fleague$/);
+
+  // The same browser, now at the new address, where it has never been: it is nobody yet.
+  const fresh = await phone(online);
+  assert.notEqual(fresh.player, ada.player);
+  const came = await opens(fresh, { host: "kick0ff.com", hash: new URL(left.went).hash, cameFrom: FROM_OLD });
+  assert.deepEqual(came, { said: "gone", went: null, tidied: "#/league", reloaded: true });
+
+  // Opened again from the start, it is Ada, and there is nothing left to carry.
+  const there = await phone(online, fresh.storage);
+  assert.equal(there.player, ada.player);
+  assert.equal(there.store.read("kickoff-name"), "Ada");
+  assert.deepEqual(there.store.get(online.football), ada.store.get(online.football));
+  await there.carry();
+  assert.equal(await there.stands(online.football), "sent");
+  assert.deepEqual(await opens(there, { host: "kick0ff.com", hash: "#/league", cameFrom: FROM_OLD }), { said: "here", went: null, tidied: null, reloaded: false });
+});
+
+test("the old address with nobody on it just sends the browser to kick0ff.com, and tells the server nothing", async () => {
+  const online = await kickoffOnline();
+  const nobody = { store: createStore(new FakeStorage()), client: null, device: null };
+  const left = await opens(nobody, { host: OLD, hash: "#/group/join" });
+  assert.deepEqual(left, { said: "gone", went: "https://kick0ff.com/#/group/join", tidied: null, reloaded: false });
+  assert.deepEqual(await opens(nobody, { host: OLD }), { said: "gone", went: "https://kick0ff.com/", tidied: null, reloaded: false });
+  assert.equal(online.net.sent.length, 0);
+});
+
+test("a link with somebody else's code in it does nothing: a code is only taken straight from the old address", async () => {
+  const online = await kickoffOnline({ signer: SERVER });
+  const mallory = await phone(online);
+  const { code } = await startMove({ store: mallory.store, client: mallory.client, device: mallory.device });
+  const ada = await phone(online);
+  const kept = ada.store.read("kickoff-device");
+  for (const cameFrom of ["", "https://example.com/", "https://kick0ff.com/", "not an address"]) {
+    const came = await opens(ada, { host: "kick0ff.com", hash: `#/arrive/${code}?to=%23%2Fleague`, cameFrom });
+    assert.deepEqual(came, { said: "here", went: null, tidied: "#/league", reloaded: false }, `came from "${cameFrom}"`);
+  }
+  assert.equal(ada.store.read("kickoff-device"), kept, "Ada is still Ada");
+  assert.equal(online.net.sent.filter((x) => x.url === "/api/move/take").length, 0, "the copy was never asked for");
+});
+
+test("with no connection the old address stays open, and it can be kept open on purpose", async () => {
+  const online = await kickoffOnline({ signer: SERVER });
+  const ada = await phone(online);
+  online.net.down = true;
+  assert.deepEqual(await opens(ada, { host: OLD, hash: "#/league" }), { said: "here", went: null, tidied: null, reloaded: false });
+  online.net.down = false;
+  assert.deepEqual(await opens(ada, { host: OLD, search: "?stay" }), { said: "here", went: null, tidied: null, reloaded: false });
+  assert.equal(movesSent(online).length, 0);
+  // Any other address is left alone.
+  for (const host of ["kick0ff.com", "localhost", "5-2-409.tapekit.org"]) assert.equal((await opens(ada, { host, hash: "#/league" })).said, "here");
+});
+
+test("a copy that has run out leaves the browser as it was, with the code gone from the address", async () => {
+  const online = await kickoffOnline({ signer: SERVER });
+  const ada = await phone(online);
+  const left = await opens(ada, { host: OLD });
+  const fresh = await phone(online);
+  const kept = fresh.store.read("kickoff-device");
+  online.clock.now += 601;
+  const came = await opens(fresh, { host: "kick0ff.com", hash: new URL(left.went).hash, cameFrom: FROM_OLD });
+  assert.deepEqual(came, { said: "here", went: null, tidied: "#/", reloaded: false });
+  assert.equal(fresh.store.read("kickoff-device"), kept);
+});
+
+test("carried a second time, a prediction changed at the new address since is the one that stays", async () => {
+  const online = await kickoffOnline({ signer: SERVER });
+  const ada = await phone(online);
+  await ada.carry();
+  await ada.seal(online.football, { home: 2, away: 1 });
+  await ada.carry();
+  const fresh = await phone(online);
+  await opens(fresh, { host: "kick0ff.com", hash: new URL((await opens(ada, { host: OLD })).went).hash, cameFrom: FROM_OLD });
+
+  const there = await phone(online, fresh.storage);
+  online.clock.now += 60;
+  await there.carry();
+  await there.seal(online.football, { home: 3, away: 0 });
+  await there.carry();
+
+  // An old bookmark is opened again: the old address still holds the first prediction.
+  const again = await opens(there, { host: "kick0ff.com", hash: new URL((await opens(ada, { host: OLD })).went).hash, cameFrom: FROM_OLD });
+  assert.equal(again.said, "gone");
+  const after = await phone(online, fresh.storage);
+  assert.equal(after.player, ada.player);
+  assert.deepEqual(after.store.get(online.football).pick, { home: 3, away: 0 });
+});
+
+test("only a screen of Kickoff's own is carried in the address", () => {
+  assert.equal(wayOut({ hash: "#/pick/ab12" }), "https://kick0ff.com/#/pick/ab12");
+  assert.equal(wayOut({ hash: "#/<script>" }), "https://kick0ff.com/");
+  assert.equal(wayOut({ hash: "#/league", code: "ABCDEFGH" }), "https://kick0ff.com/#/arrive/ABCDEFGH?to=%23%2Fleague");
+  assert.equal(wayOut({ code: "ABCDEFGH" }), "https://kick0ff.com/#/arrive/ABCDEFGH");
+  assert.deepEqual(arriving("#/arrive/ABCDEFGH?to=%23%2Fpick%2Fab12"), { code: "ABCDEFGH", to: "#/pick/ab12" });
+  assert.deepEqual(arriving("#/arrive/ABCDEFGH"), { code: "ABCDEFGH", to: "" });
+  assert.deepEqual(arriving("#/arrive/ABCDEFGH?to=javascript%3Aalert(1)"), { code: "ABCDEFGH", to: "" });
+  assert.deepEqual(arriving("#/arrive/ABCDEFGH?to=%E0%A4%A"), { code: "ABCDEFGH", to: "" });
+  assert.equal(arriving("#/league"), null);
+  assert.equal(arriving("#/arrive/short"), null);
 });
