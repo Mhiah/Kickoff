@@ -107,7 +107,7 @@ export async function plan({ league, feed, listed, now }) {
     } else if (!same(comparable(have), comparable(w))) {
       // A finished match stays finished. A feed that goes back on a result is flagged, not obeyed.
       if (have.state === "final" && (w.state !== "final" || w.resultByte !== have.resultByte)) {
-        updated.push({ label: w.label, from: `final ${have.score ?? ""}`.trim(), to: `${w.state} ${w.score ?? ""}`.trim(), refused: true });
+        updated.push({ label: w.label, from: `final ${have.score ?? ""}`.trim(), to: `${w.state} ${w.score ?? ""}`.trim(), refused: true, toState: w.state });
         heldBack.push(w);
         continue;
       }

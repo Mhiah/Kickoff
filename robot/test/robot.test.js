@@ -268,6 +268,18 @@ test("a listed game gains its full names without becoming a different match", as
   assert.equal((await plan({ league: LEAGUE, feed: [pl], listed: first.put, now: NOW })).put.length, 0);
 });
 
+test("a finished match the feed disagrees with keeps its result, and the robot says which way the feed went", async () => {
+  const BASKETBALL = 2;
+  const facts = { feedId: "balldontlie:nba:9", comp: "nba", sport: BASKETBALL, kickoff: NOW - 86400, label: "NBA: Knicks v Bucks", home: "Knicks", away: "Bucks" };
+  const [done] = await withIds(LEAGUE, [{ ...facts, state: "final", score: "104 – 96", resultByte: 2 }]);
+  // The feed hands back an old copy: the game is "scheduled" again. Nothing is sent.
+  const back = await plan({ league: LEAGUE, feed: [{ ...facts, state: "scheduled" }], listed: [done], now: NOW });
+  assert.deepEqual([back.put, back.updated], [[], [{ label: facts.label, from: "final 104 – 96", to: "scheduled", refused: true, toState: "scheduled" }]]);
+  // The feed gives a different score. Nothing is sent either, and it is marked as a result.
+  const other = await plan({ league: LEAGUE, feed: [{ ...facts, state: "final", score: "104 – 99", resultByte: 0 }], listed: [done], now: NOW });
+  assert.deepEqual([other.put, other.updated], [[], [{ label: facts.label, from: "final 104 – 96", to: "final 104 – 99", refused: true, toState: "final" }]]);
+});
+
 test("a football match listed the older way, as one prediction, is replaced by the three while it is still open", async () => {
   const facts = { feedId: "football-data:1", comp: "pl", home: "Arsenal", away: "Chelsea", kickoff: NOW + 86400, label: "Premier League: Arsenal v Chelsea", state: "scheduled" };
   const [old] = await withIds(LEAGUE, [{ ...facts, sport: FOOTBALL }]);

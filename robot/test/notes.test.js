@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { A_FULL_MATCH, LOW_WALLET, WALLET_TITLE, changedNote, createNotes, inOkb, matchesLeft, missedNote, noteChanged, noteMissed, walletNote, walletWatch } from "../src/notes.js";
+import { A_FULL_MATCH, LOW_WALLET, TELL_AFTER, WALLET_TITLE, changedNote, changesToTell, createNotes, inOkb, matchesLeft, missedNote, noteChanged, noteMissed, walletNote, walletWatch } from "../src/notes.js";
 
 const REPO = "Mhiah/Kickoff";
 const WALLET = "0x37ffd5b3e27dd5ce04945559def00b66d5841fc1";
@@ -171,3 +171,47 @@ test("a result the feed changed after it was recorded gets one note, and Kickoff
   const again = { ...c, label: "NBA: Knicks v Bucks" };
   assert.deepEqual(await noteChanged({ changed: [again], notes }), [again]);
 });
+
+test("a played match the feed calls 'not started' again is nobody's business, however often it says so", () => {
+  const waiting = new Map();
+  const back = [
+    { label: "Premier League: Arsenal v Man City", from: "final 2 – 2", to: "scheduled", toState: "scheduled", refused: true },
+    { label: "Premier League: Everton v Liverpool", from: "final 1 – 1", to: "live", toState: "live", refused: true },
+  ];
+  for (let round = 0; round < 6; round++) assert.deepEqual(changesToTell({ refused: back, waiting, now: 1000 + round * 1800 }), []);
+  assert.equal(waiting.size, 0);
+});
+
+test("a different score for a recorded match is told once the feed has said it twice, and not before", () => {
+  const waiting = new Map();
+  const c = { label: "Champions League: Sporting CP v Man United", from: "final 2 – 3", to: "final 2 – 2", toState: "final", refused: true };
+  const told = [{ label: c.label, from: c.from, to: c.to }];
+  // Said once: wait. Said again too soon: still wait. Said again after the wait: tell.
+  assert.deepEqual(changesToTell({ refused: [c], waiting, now: 1000 }), []);
+  assert.deepEqual(changesToTell({ refused: [c], waiting, now: 1000 + TELL_AFTER - 1 }), []);
+  assert.deepEqual(changesToTell({ refused: [c], waiting, now: 1000 + TELL_AFTER }), told);
+  // It goes on being said: the caller tells it once, and this goes on answering the same.
+  assert.deepEqual(changesToTell({ refused: [c], waiting, now: 1000 + 1800 }), told);
+
+  // Said once and then taken back: forgotten, so it has to be said twice in a row to count.
+  const blip = new Map();
+  assert.deepEqual(changesToTell({ refused: [c], waiting: blip, now: 1000 }), []);
+  assert.deepEqual(changesToTell({ refused: [], waiting: blip, now: 2800 }), []);
+  assert.deepEqual(changesToTell({ refused: [c], waiting: blip, now: 4600 }), []);
+  assert.deepEqual(changesToTell({ refused: [c], waiting: blip, now: 6400 }), told);
+  // A second, different score starts its own wait.
+  const other = { ...c, to: "final 3 – 3" };
+  assert.deepEqual(changesToTell({ refused: [other], waiting: blip, now: 8200 }), []);
+  assert.deepEqual(changesToTell({ refused: [other], waiting: blip, now: 10000 }), [{ label: c.label, from: c.from, to: "final 3 – 3" }]);
+  // A match called off after its result was recorded is a real change too.
+  const off = new Map();
+  const gone = { label: "NBA: Knicks v Bucks", from: "final 104 – 96", to: "void", toState: "void", refused: true };
+  assert.deepEqual(changesToTell({ refused: [gone], waiting: off, now: 0 }), []);
+  assert.deepEqual(changesToTell({ refused: [gone], waiting: off, now: 1800 }), [{ label: gone.label, from: gone.from, to: gone.to }]);
+  // Both kinds on one round: only the real one is told.
+  const mixed = new Map();
+  const backwards = { label: "Premier League: Arsenal v Man City", from: "final 2 – 2", to: "scheduled", toState: "scheduled", refused: true };
+  changesToTell({ refused: [c, backwards], waiting: mixed, now: 0 });
+  assert.deepEqual(changesToTell({ refused: [c, backwards], waiting: mixed, now: 1800 }), told);
+});
+

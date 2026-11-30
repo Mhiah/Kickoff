@@ -17,7 +17,7 @@ import { appendFileSync } from "node:fs";
 import { XLAYER, connect, leagueOfCircuit, toHex } from "../../engine/src/index.js";
 import { chainTick, newMemory } from "../src/chain.js";
 import { createOpener, envelopeKeysFrom } from "../src/envelope.js";
-import { createNotes, noteChanged, noteMissed, walletWatch } from "../src/notes.js";
+import { changesToTell, createNotes, noteChanged, noteMissed, walletWatch } from "../src/notes.js";
 import { createServer } from "../src/server.js";
 import { prizeRound } from "../src/prize.js";
 import { inWords, syncFixtures } from "../src/sync.js";
@@ -103,6 +103,7 @@ let walletLook = null;
 let unnoted = []; // missed locks whose note could not be written yet
 let unnotedChanges = []; // changed results whose note could not be written yet
 const toldChanges = new Set(); // the changed results already taken to GitHub during this run
+const waitingChanges = new Map(); // a different result the feed has said once: told when it says so again
 const { KICKOFF_WALLET_KEY: walletKey, KICKOFF_PROCESSOR: processor, KICKOFF_CIRCUIT: circuit } = process.env;
 if (walletKey && processor && circuit) {
   try {
@@ -142,9 +143,10 @@ const tally = await watch({
   sync: async () => {
     const report = await fixturesRound({ dry: !canChange, hush: true });
     if (walletLook) await walletLook();
-    // A finished result the feed has changed since: kept as it was, and a person is told, once.
-    // The feed goes on saying it on every round, so each change is taken to GitHub once a run.
-    const fresh = report.updated.filter((u) => u.refused).map((u) => ({ label: u.label, from: u.from, to: u.to })).filter((c) => !toldChanges.has(`${c.label}|${c.from}|${c.to}`));
+    // A finished result the feed has changed since: kept as it was, and a person is told, once,
+    // when it is a different result said twice. A played match called "not started" again is the
+    // feed handing back an old copy of itself, and nobody is troubled with it.
+    const fresh = changesToTell({ refused: report.updated.filter((u) => u.refused), waiting: waitingChanges, now: clock() }).filter((c) => !toldChanges.has(`${c.label}|${c.from}|${c.to}`));
     for (const c of fresh) toldChanges.add(`${c.label}|${c.from}|${c.to}`);
     unnotedChanges = await noteChanged({ changed: [...unnotedChanges, ...fresh], notes, say });
     return report;

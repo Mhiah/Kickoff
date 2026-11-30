@@ -5,6 +5,9 @@
 //   the wallet running low   every lock, result and file costs a little gas. If the wallet runs
 //                            dry the robot cannot lock picks before kickoff.
 //   a lock that was missed   picks that were sealed but never locked on X Layer before kickoff.
+//   a result the feed changed  a different score for a match already recorded, said twice. A feed
+//                            that merely calls a played match "not started" again is not told:
+//                            that is the feed handing back an old copy of itself.
 //
 // For each it opens a note on the project's page on GitHub (an "issue"), which GitHub sends on by
 // email. A note is never opened twice: one about the wallet stays open until the wallet is topped
@@ -169,6 +172,39 @@ export function changedNote({ label, from, to, owner }) {
       "**What to do:** look up the real score. If the first result was right, there is nothing to do. If it was wrong and the match's predictions were never locked on X Layer, nobody's points came from it: run the **Correct a result** action, which puts it right to what the feed says now. If its predictions were locked, the match needs a person to decide what happens to its points.",
     ].join("\n"),
   };
+}
+
+/** A match that has been played cannot go back to these. A feed saying so is an old copy of itself. */
+const BACKWARDS = new Set(["scheduled", "live"]);
+/** How long a different result must go on being said before a person is told: the wait used for a first result. */
+export const TELL_AFTER = 5 * 60;
+
+/**
+ * Of the finished results the feed disagrees with on this round, the ones worth telling a person.
+ *
+ *   a step backwards   the feed calls a finished match "scheduled" or "live" again. It happens when
+ *                      the feed hands back an old copy of itself, and it means nothing: the match
+ *                      was played. Kickoff keeps the result and nobody is told.
+ *   a different result a different score, or the match called off after all. That is told, but
+ *                      only once the feed has said the same thing on two rounds at least `wait`
+ *                      apart, the same care taken before a result is recorded at all.
+ *
+ * `waiting` is a Map the caller keeps between rounds. A disagreement the feed stops saying is
+ * forgotten, so it has to be said twice in a row to count.
+ */
+export function changesToTell({ refused, waiting, now, wait = TELL_AFTER }) {
+  const tell = [];
+  const said = new Set();
+  for (const c of refused) {
+    if (BACKWARDS.has(c.toState)) continue;
+    const key = `${c.label}|${c.from}|${c.to}`;
+    said.add(key);
+    const since = waiting.get(key);
+    if (since === undefined) waiting.set(key, now);
+    else if (now - since >= wait) tell.push({ label: c.label, from: c.from, to: c.to });
+  }
+  for (const key of [...waiting.keys()]) if (!said.has(key)) waiting.delete(key);
+  return tell;
 }
 
 /**
