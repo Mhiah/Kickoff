@@ -15,7 +15,7 @@ X Layer TapeOut Accelerate (OKX Build X Series). A new project, built during thi
 
 | | |
 | --- | --- |
-| Play it | <https://kickoff-two-xi.vercel.app> |
+| Play it | <https://kick0ff.com> |
 | Play it from X Layer | <https://5-2-409.tapekit.org> |
 | TapeOut processor | `0x39e44dba62811e87fde122ca4d6c082568a384d0` (processor number 409) |
 | Circuit IDs | **5** is the league. **6**, **7** and **8** are the scoring rules for football, basketball and tennis. **9**, **10** and **11** are football's three predictions: result, goal goal and exact score. |
@@ -202,7 +202,7 @@ much costs half as much.
 
 | | |
 | --- | --- |
-| Play it | <https://kickoff-two-xi.vercel.app> |
+| Play it | <https://kick0ff.com> |
 | Play it from X Layer | <https://5-2-409.tapekit.org>. The site's files are stored on X Layer under the name `5.2.409.tape` (TapeOut's DeWEB), and a TapeOut gateway opens them in an ordinary browser. |
 | Chain | X Layer mainnet (chain 196) |
 | TapeOut processor | `0x39e44dba62811e87fde122ca4d6c082568a384d0`, processor number 409. It is a shared processor that anyone may publish on. Kickoff did not need one of its own. |
@@ -446,7 +446,7 @@ leaderboards never show points that X Layer cannot back up.
 
 **State: live on X Layer since 24 November 2026.** Kickoff's robot locks each match's sealed predictions a
 few seconds after predictions close, ten minutes before kickoff. Any number of players can predict the same
-match. The server is online at <https://kickoff-two-xi.vercel.app>, with a real database.
+match. The server is online at <https://kick0ff.com>, with a real database.
 
 ### 4. Results come in and predictions are scored by a fixed rule
 

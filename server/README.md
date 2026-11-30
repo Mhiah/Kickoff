@@ -7,7 +7,7 @@ picks so they can be locked on X Layer together.
 > **What is here:** the server's rules as tested code, the way a device proves it is itself, the
 > addresses the website will talk to, the connection to a real database, the entry point a web
 > host uses, and a version that runs on your own computer. 75 tests.
-> **Online** at <https://kickoff-two-xi.vercel.app> (every address under `/api/`), with a real
+> **Online** at <https://kick0ff.com> (every address under `/api/`), with a real
 > database. Starting a group, joining it, a changed request and a keyless robot request have all
 > been tried on the live server, and each behaved as the tests say.
 > The website uses it for groups.
