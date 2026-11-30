@@ -62,10 +62,10 @@ export function home() {
   </div>
   <div class="do">
     <div class="cta">
-      <a class="btn go" href="#/group/start">Start a group</a>
-      <a class="btn quiet" href="#/group/join">Join with a code</a>
+      <a class="btn go" href="#/league"><span>Solo prediction</span></a>
+      <a class="btn quiet" href="#/group/join"><span>Join with a code</span></a>
+      <a class="btn quiet" href="#/group/start"><span>Start a group</span></a>
     </div>
-    <p class="solo">Playing alone? <a href="#/league">Solo prediction</a></p>
   </div>
 </div>
 

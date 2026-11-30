@@ -222,7 +222,13 @@ body.public .tabs { display: none; }
 .steps { list-style: none; counter-reset: s; }
 .steps li { counter-increment: s; position: relative; padding: 0 0 16px 42px; }
 .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--paper); font-weight: 700; font-size: 15px; display: grid; place-items: center; }
-.cta { display: grid; gap: 10px; }
+/* The three ways in. The boxes are cut at a slant and the words in them stay straight. On a phone
+   Solo prediction stands alone, with the two group boxes side by side under it, and the three sit
+   well clear of the example card above them. */
+.cta { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; padding: 0 8px; margin-top: 44px; }
+.cta .btn { transform: skewX(-11deg); border-radius: 10px; padding-left: 8px; padding-right: 8px; }
+.cta .btn > span { display: inline-block; transform: skewX(11deg); white-space: nowrap; }
+.cta .btn:first-child { grid-column: 1 / -1; justify-self: center; width: 72%; }
 
 /* ---- league */
 .tiles { display: none; }
@@ -434,8 +440,8 @@ h1.under { margin-top: 6px; }
   .hero .demo { grid-area: demo; }
   .hero .do { grid-area: do; align-self: start; }
   .hero h1 { font-size: 60px; margin-top: 0; }
-  .hero .cta { grid-template-columns: auto auto; justify-content: start; margin-top: 26px; }
-  .hero .cta .btn { width: auto; padding: 14px 26px; }
+  .hero .cta { grid-template-columns: auto auto auto; justify-content: start; gap: 12px; padding: 0 6px; margin-top: 26px; }
+  .hero .cta .btn, .hero .cta .btn:first-child { grid-column: auto; justify-self: auto; width: auto; padding: 14px 19px; }
   .hero .solo { text-align: left; }
   /* Three columns, each under its own rule, so the eye lands on the three headings first. Then
      the sentence that says what the column is about, then its detail in the quieter grey. */

@@ -136,7 +136,8 @@ test("each typeface file is small enough to go on chain in one piece", () => {
 test("the home page says its card is an example, and does not say Kickoff is not live", () => {
   const { html } = home();
   // Three ways in: start a group, join one, or predict alone.
-  assert.match(html, /<p class="solo">Playing alone\? <a href="#\/league">Solo prediction<\/a><\/p>/);
+  // Solo prediction comes first and is the filled box, so nobody misses it. The two group boxes follow.
+  assert.match(html, /<a class="btn go" href="#\/league"><span>Solo prediction<\/span><\/a>\s*<a class="btn quiet" href="#\/group\/join"><span>Join with a code<\/span><\/a>\s*<a class="btn quiet" href="#\/group\/start"><span>Start a group<\/span><\/a>/);
   assert.match(html, /<p class="sample">The prediction card at the top is an example\.<\/p>/);
   // The football feed's terms ask for this credit, in these words, somewhere anyone can see it.
   assert.match(html, /<p class="sample credit">Football data provided by the Football-Data\.org API\.<\/p>/);
