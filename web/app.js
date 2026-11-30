@@ -42,7 +42,15 @@ const opening = await onOpening({
   store,
   startMove: () => startMove({ store, client, device }),
   finishMove: (typed) => finishMove({ store, client, typed }),
-  go: (address) => location.replace(address),
+  // The site sends no referrer anywhere (vercel.json). This one link says which site it came from,
+  // and nothing more, because the new address only takes a code from the old address.
+  go: (address) => {
+    const link = document.createElement("a");
+    link.href = address;
+    link.referrerPolicy = "origin";
+    document.body.appendChild(link);
+    link.click();
+  },
   tidy: (hash) => history.replaceState(null, "", hash === "#/" ? location.pathname : hash),
   reload: () => location.reload(),
 });

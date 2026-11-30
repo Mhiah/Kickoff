@@ -11,7 +11,9 @@
 //                        taken out of the address, and the page opens on the screen asked for.
 //
 // A code is only taken from the address when the browser has just come from the old address.
-// A link somebody made up, with a code of their own in it, does nothing.
+// A link somebody made up, with a code of their own in it, does nothing. Kickoff's pages send no
+// referrer at all, so the old address sends the browser on through a link that names its own
+// site and nothing else (app.js).
 //
 // If the copy cannot be left (no connection), the old address stays open and works as it did.
 // Adding ?stay to the old address also keeps it open, for the rare browser that needs a hand.
