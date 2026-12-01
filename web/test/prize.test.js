@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { MAX_WINNERS, PAID_IN, brandFrom, shareWords } from "../lib/prize.js";
+import { CLOSING_TIMES, MAX_WINNERS, PAID_IN, brandFrom, shareWords } from "../lib/prize.js";
+import { clock12 } from "../lib/time.js";
 
 const NOW = Math.floor(new Date(2026, 10, 27, 15, 0).getTime() / 1000);
 const good = { brand: " OKX ", amount: "300", winners: "3", token: "USDT", lastDay: "2026-12-06" };
@@ -15,6 +16,24 @@ test("the brand's boxes become what Kickoff's server is sent, ending at midnight
   // Today can be the last day: the group then ends at midnight tonight.
   assert.equal(brandFrom({ ...good, lastDay: "2026-11-27" }, NOW).ends, Math.floor(new Date(2026, 10, 28).getTime() / 1000));
   assert.deepEqual(PAID_IN, ["USDT", "USDC"]);
+});
+
+test("a brand chooses the time its group closes, in am and pm", () => {
+  const at = (lastTime, lastDay = good.lastDay) => brandFrom({ ...good, lastDay, lastTime }, NOW).ends;
+  assert.equal(at("21:00"), Math.floor(new Date(2026, 11, 6, 21, 0).getTime() / 1000));
+  assert.equal(at("00:00"), Math.floor(new Date(2026, 11, 6, 0, 0).getTime() / 1000));
+  assert.equal(at("23:59"), Math.floor(new Date(2026, 11, 6, 23, 59).getTime() / 1000));
+  // Every hour is offered, then the end of the day.
+  assert.equal(CLOSING_TIMES.length, 25);
+  assert.deepEqual([CLOSING_TIMES[0], CLOSING_TIMES[12], CLOSING_TIMES[13], CLOSING_TIMES[24]], [["00:00", "12 am"], ["12:00", "12 pm"], ["13:00", "1 pm"], ["23:59", "11:59 pm"]]);
+  // A time today that has gone by is said plainly. Anything that is not a time is refused.
+  assert.throws(() => at("00:00", "2026-11-27"), /That time has already passed\. Choose a later one\./);
+  assert.throws(() => at("25:00"), /Choose the time the group closes\./);
+  // The same time is shown back in am and pm.
+  assert.equal(clock12(at("21:00")), "9 pm");
+  assert.equal(clock12(at("00:00")), "12 am");
+  assert.equal(clock12(at("23:59")), "11:59 pm");
+  assert.equal(clock12(Math.floor(new Date(2026, 11, 6, 12, 0).getTime() / 1000)), "12 pm");
 });
 
 test("a slip in the form is said in plain words, before anything is sent", () => {

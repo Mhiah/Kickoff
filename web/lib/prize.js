@@ -6,6 +6,12 @@ export const PAID_IN = ["USDT", "USDC"];
 export const MAX_WINNERS = 10;
 export const MAX_PRIZE = 1_000_000;
 
+/**
+ * The times a brand's group can close at, for the form: each hour of the day, then the end of the
+ * day, which is the one chosen to begin with. [what is sent, what is shown].
+ */
+export const CLOSING_TIMES = [...Array.from({ length: 24 }, (_, h) => [`${String(h).padStart(2, "0")}:00`, `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`]), ["23:59", "11:59 pm"]];
+
 /** A whole number someone typed, allowing spaces and commas: "1,000" is 1000. Null if it is not one. */
 function whole(typed) {
   const digits = String(typed ?? "").replace(/[\s,]/g, "");
@@ -29,9 +35,10 @@ export function shareWords({ amount, winners, token }) {
 
 /**
  * What the form's brand boxes come to: { name, amount, winners, token, ends }.
- * `ends` is midnight after the last day, by this phone's own clock, in seconds.
+ * `ends` is the last day at the time chosen, by this phone's own clock, in seconds. With no time
+ * chosen it is midnight after the last day.
  * Throws, in plain words, at the first thing that is missing or wrong.
- * @param typed  the form's boxes: brand, amount, winners, token, lastDay ("2026-12-06")
+ * @param typed  the form's boxes: brand, amount, winners, token, lastDay ("2026-12-06"), lastTime ("21:00")
  * @param now    the time, in seconds
  */
 export function brandFrom(typed, now) {
@@ -44,7 +51,10 @@ export function brandFrom(typed, now) {
   if (!winners || winners > MAX_WINNERS) throw new Error(`Type how many winners share the prize: 1 to ${MAX_WINNERS}.`);
   const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(typed.lastDay ?? ""));
   if (!day) throw new Error("Choose the group's last day.");
-  const ends = Math.floor(new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]) + 1).getTime() / 1000);
-  if (!(ends > now)) throw new Error("The last day has to be today or later.");
+  const chosen = typed.lastTime === undefined || typed.lastTime === "" ? null : /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(typed.lastTime));
+  if (chosen === null && typed.lastTime) throw new Error("Choose the time the group closes.");
+  const [y, m, d] = [Number(day[1]), Number(day[2]) - 1, Number(day[3])];
+  const ends = Math.floor((chosen ? new Date(y, m, d, Number(chosen[1]), Number(chosen[2])) : new Date(y, m, d + 1)).getTime() / 1000);
+  if (!(ends > now)) throw new Error(chosen && new Date(y, m, d + 1).getTime() / 1000 > now ? "That time has already passed. Choose a later one." : "The last day has to be today or later.");
   return { name, amount, winners, token: typed.token, ends };
 }

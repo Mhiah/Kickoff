@@ -454,7 +454,7 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
     if (!Number.isSafeInteger(winners) || winners < 1 || winners > MAX_WINNERS) refuse(400, `The prize can go to between 1 and ${MAX_WINNERS} winners.`);
     return { amount, winners, token };
   };
-  const prizeLineOf = (money) => `${money.amount.toLocaleString("en-GB")} ${money.token} ${money.winners === 1 ? "for 1st place" : `shared by the top ${money.winners}`}`;
+  const prizeLineOf = (money) => `${money.amount.toLocaleString("en-GB")} ${money.token} ${money.winners === 1 ? "for 1st place" : `· Top ${money.winners}`}`;
 
   /** Write a new brand's group under a code nobody has. Returns the code. */
   const writeBrandGroup = async (record) => {

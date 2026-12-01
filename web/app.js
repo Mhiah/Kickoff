@@ -432,7 +432,8 @@ document.addEventListener("submit", async (event) => {
     if (form.dataset.form === "join" && !String(typed.code ?? "").trim()) throw new Error("Type the group's code.");
     if (form.dataset.form === "start") {
       const brand = typed.kind === "brand" ? brandFrom(typed, Math.floor(Date.now() / 1000)) : null;
-      await groups.start({ name: typed.name, playerName: typed.playerName, plays: new FormData(form).getAll("plays"), brand });
+      // A brand's group carries the brand's name: it has no other name of its own.
+      await groups.start({ name: brand ? brand.name : typed.name, playerName: typed.playerName, plays: new FormData(form).getAll("plays"), brand });
     } else await groups.join({ code: typed.code, playerName: typed.playerName });
     if (location.hash === "#/group") await draw();
     else location.hash = "#/group";

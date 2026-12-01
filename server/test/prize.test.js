@@ -205,7 +205,7 @@ test("anyone can start a group for a brand on the website: it says who runs it, 
   const { s, g, okx, as } = await cup();
   assert.deepEqual(
     { code: g.code, name: g.name, brand: g.brand, prize: g.prize, plays: g.plays, startedBy: g.startedBy, players: g.players, share: g.share, winners: g.winners, organiser: g.organiser, toPay: g.toPay },
-    { code: g.code, name: "Hoops Cup", brand: "OKX", prize: "300 USDT shared by the top 2", plays: ["nba"], startedBy: okx.player, players: 1, share: "150 USDT", winners: [], organiser: true, toPay: [] },
+    { code: g.code, name: "Hoops Cup", brand: "OKX", prize: "300 USDT · Top 2", plays: ["nba"], startedBy: okx.player, players: 1, share: "150 USDT", winners: [], organiser: true, toPay: [] },
   );
   // Whoever started it is in it, under their own name, and it holds far more than a group of friends.
   assert.equal(g.members[0].name, "OKX team");
@@ -213,8 +213,8 @@ test("anyone can start a group for a brand on the website: it says who runs it, 
   // One winner reads differently, and a share that does not divide evenly is cut to the token's last place.
   assert.equal((await cup({ winners: 1, amount: 100 })).g.prize, "100 USDT for 1st place");
   const thirds = (await cup({ winners: 3, amount: 100, token: "USDC" })).g;
-  assert.deepEqual([thirds.prize, thirds.share], ["100 USDC shared by the top 3", "33.333333 USDC"]);
-  assert.equal((await cup({ amount: 25000 })).g.prize, "25,000 USDT shared by the top 2");
+  assert.deepEqual([thirds.prize, thirds.share], ["100 USDC · Top 3", "33.333333 USDC"]);
+  assert.equal((await cup({ amount: 25000 })).g.prize, "25,000 USDT · Top 2");
   // Whoever pays is told exactly which token: the real one, by its address.
   assert.deepEqual(g.payIn, { symbol: "USDT", address: PRIZE_TOKENS.USDT.address });
   // Only the person who started it is told they are the one paying.

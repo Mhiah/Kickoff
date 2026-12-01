@@ -21,10 +21,10 @@ import { GOAL_GOAL, RESULT, SCORE, decodePick } from "./engine/picks.js";
 import { cardFacts } from "./lib/card.js";
 import { BAND_KEYS, MARKETS, bandWords, pickWords, pointsFor } from "./lib/picks.js";
 import { standing } from "./lib/sync.js";
-import { PAID_IN } from "./lib/prize.js";
+import { CLOSING_TIMES, PAID_IN } from "./lib/prize.js";
 import { ordinal, placeName, standings } from "./lib/standings.js";
 import { EMPTY } from "./lib/table.js";
-import { clock, closesAt, dayLabel, hasClosed, howLong, todayLabel } from "./lib/time.js";
+import { clock, clock12, closesAt, dayLabel, hasClosed, howLong, todayLabel } from "./lib/time.js";
 
 const table = standings(scores);
 const you = table.find((row) => row.name === group.you);
@@ -809,19 +809,21 @@ function startForm(mine) {
   ${choice({ name: "kind", label: "Who the group is for", options: [["friends", "Friends"], ["brand", "Brand"]] })}
   <p class="sub for-friends">You get a code to share. Anyone with the code can join.</p>
   <p class="sub for-brand">For a brand or a community. Up to 5,000 players, and a prize for the top of the leaderboard.</p>
-  ${field({ label: "Group name", name: "name", max: 40 })}
+  <div class="for-friends">${field({ label: "Group name", name: "name", max: 40 })}</div>
+  <div class="for-brand">${field({ label: "Brand name", name: "brand", max: 40, hint: "The group carries this name." })}</div>
   ${field({ label: "Your name", name: "playerName", value: mine.name, max: 24, hint: "What everyone sees on the leaderboard." })}
   <div class="for-brand">
-    ${field({ label: "Brand name", name: "brand", max: 40, hint: "Players see: Run by this name." })}
     <div class="duo">
       ${field({ label: "Prize", name: "amount", max: 9, extra: 'inputmode="numeric" placeholder="300"' })}
-      <div class="lab">Paid in${choice({ name: "token", label: "What the prize is paid in", options: PAID_IN.map((t) => [t, t]) })}</div>
-    </div>
-    <div class="duo days">
       ${field({ label: "Winners", name: "winners", value: "1", max: 2, extra: 'inputmode="numeric"' })}
-      <label>Last day<input type="date" name="lastDay"></label>
     </div>
     <span class="hint" data-share></span>
+    <div class="lab">Paid in${choice({ name: "token", label: "What the prize is paid in", options: PAID_IN.map((t) => [t, t]) })}</div>
+    <div class="duo days">
+      <label>Last day<input type="date" name="lastDay"></label>
+      <label>Time<select name="lastTime">${CLOSING_TIMES.map(([value, words]) => `<option value="${value}"${value === "23:59" ? " selected" : ""}>${words}</option>`).join("")}</select></label>
+    </div>
+    <span class="hint">The leaderboard closes then.</span>
     <span class="hint">You pay the winners yourself, on X Layer, when the group ends. Kickoff never holds the prize.</span>
   </div>
   <fieldset class="plays">
@@ -863,6 +865,9 @@ const shortWallet = (address) => `${address.slice(0, 6)}…${address.slice(-4)}`
 const playersWord = (n) => `${n.toLocaleString("en-GB")} ${n === 1 ? "player" : "players"}`;
 
 const PLACES = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
+/** A prize line, the way it is shown: "300 USDT · Top 3". One kept in the older words is put the same way. */
+const prizeWords = (line) => String(line).replace(/ shared by the top (\d+)$/, " · Top $1");
+
 const pointsWord = (n) => `${n} ${n === 1 ? "point" : "points"}`;
 
 /**
@@ -873,8 +878,8 @@ const pointsWord = (n) => `${n} ${n === 1 ? "point" : "points"}`;
  */
 function prizeLines(g, ctx) {
   if (!g.ends) return "";
-  const when = `${esc(dayLabel(g.ends))}, ${clock(g.ends)}`;
-  if (ctx.now < g.ends) return `<p class="sub">Ends ${when}.</p>`;
+  const when = `${esc(dayLabel(g.ends))}, ${clock12(g.ends)}`;
+  if (ctx.now < g.ends) return `<p class="sub prize"><b>Ends:</b> ${when}</p>`;
   if (!g.decided) return `<p class="sub">Ended ${when}. The ${g.share ? "winners are" : "winner is"} named when the last result is in.</p>`;
   const winners = g.winners ?? [];
   if (winners.length === 0) return `<p class="sub">Ended ${when}. Nobody scored, so there is no winner.</p>`;
@@ -1032,12 +1037,12 @@ ${DEVICE_NOTE}`;
   const others = mine.groups.filter((other) => other.code !== g.code);
   const switcher = others.length
     ? `<h2>Your other groups</h2>
-<div class="glass">${others.map((o) => `<div class="row"><div class="grow"><div class="title" style="margin:0">${esc(o.name)}</div><div class="sub">${o.brand ? `Run by ${esc(o.brand)} · ` : ""}${playersWord(o.brand ? (o.players ?? o.members.length) : o.members.length)}</div></div><button type="button" class="btn small quiet" data-choose="${esc(o.code)}">Open</button></div>`).join("")}</div>`
+<div class="glass">${others.map((o) => `<div class="row"><div class="grow"><div class="title" style="margin:0">${esc(o.name)}</div><div class="sub">${o.brand ? (o.brand === o.name ? "A brand group · " : `Run by ${esc(o.brand)} · `) : ""}${playersWord(o.brand ? (o.players ?? o.members.length) : o.members.length)}</div></div><button type="button" class="btn small quiet" data-choose="${esc(o.code)}">Open</button></div>`).join("")}</div>`
     : "";
   const html = `
 ${titlebar({ heading: esc(g.name) })}
-<p class="sub">${brand ? `Run by ${esc(brand)}${g.organiser ? ". You started this group" : ""}` : isStarter ? "You started this group" : starter ? `${esc(starter.name)} started this group` : "Your group"}. ${count}.</p>
-${brand && g.prize ? `<p class="sub prize"><b>Prize:</b> ${esc(g.prize)}</p>` : ""}
+<p class="sub">${brand && brand === g.name ? `A brand group${g.organiser ? " hosted by you" : ""}.` : `${brand ? `Run by ${esc(brand)}${g.organiser ? ". You started this group" : ""}` : isStarter ? "You started this group" : starter ? `${esc(starter.name)} started this group` : "Your group"}. ${count}.`}</p>
+${brand && g.prize ? `<p class="sub prize"><b>Prize:</b> ${esc(prizeWords(g.prize))}</p>` : ""}
 ${brand ? prizeLines(g, ctx) : ""}
 ${brand ? payLines(g) : ""}
 ${mine.offline ? OFFLINE_NOTE : ""}

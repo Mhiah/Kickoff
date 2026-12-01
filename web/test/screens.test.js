@@ -296,7 +296,7 @@ test("the other phone has a place to type the code, and is told when the code wi
 
 // ---- A brand group's prize
 
-test("starting a group offers Friends or Brand, and Brand asks for the prize, the winners, what it is paid in and the last day", () => {
+test("starting a group offers Friends or Brand, and Brand asks for the prize, the winners, what it is paid in, the last day and the time", () => {
   const html = groupScreen("start", ctx).html;
   // Friends is chosen to begin with, and the brand's boxes are there for when Brand is.
   assert.match(html, /<form class="glass form" data-form="start" data-kind="friends" novalidate>/);
@@ -305,6 +305,13 @@ test("starting a group offers Friends or Brand, and Brand asks for the prize, th
   for (const name of ["brand", "amount", "winners"]) assert.match(html, new RegExp(`<input name="${name}"`));
   assert.match(html, /<input type="radio" name="token" value="USDT" checked><span>USDT<\/span><\/label><label><input type="radio" name="token" value="USDC"><span>USDC<\/span>/);
   assert.match(html, /<label>Last day<input type="date" name="lastDay"><\/label>/);
+  // The time it closes is chosen in am and pm, and starts at the end of the day.
+  assert.match(html, /<label>Time<select name="lastTime"><option value="00:00">12 am<\/option><option value="01:00">1 am<\/option>/);
+  assert.match(html, /<option value="12:00">12 pm<\/option>/);
+  assert.match(html, /<option value="23:59" selected>11:59 pm<\/option><\/select><\/label>/);
+  // A brand's group carries the brand's name: the group name is asked of friends only.
+  assert.match(html, /<div class="for-friends"><label>Group name<input name="name"/);
+  assert.match(html, /<div class="for-brand"><label>Brand name<input name="brand"/);
   // Whoever starts it is told plainly that they pay, and that Kickoff holds nothing.
   assert.match(html, /You pay the winners yourself, on X Layer, when the group ends\. Kickoff never holds the prize\./);
   assert.ok(!/\b(bets?|betting|stakes?|picks?)\b/i.test(html.replace(/data-[a-z-]+|class="[^"]*"/g, "")));
@@ -318,11 +325,11 @@ test("a brand's group says when it ends, then who won, then whether each winner 
   const done = { ended: true, decided: true };
 
   // Still running.
-  assert.match(at(NOW), /<p class="sub prize"><b>Prize:<\/b> 300 USDT shared by the top 3<\/p>\n<p class="sub">Ends \w+day \d+ \w{3}, \d\d:\d\d\.<\/p>/);
+  assert.match(at(NOW), /<p class="sub prize"><b>Prize:<\/b> 300 USDT · Top 3<\/p>\n<p class="sub prize"><b>Ends:<\/b> \w+day \d+ \w{3}, \d{1,2}(:\d\d)? [ap]m<\/p>/);
   assert.match(at(NOW), /Invite code/);
   assert.match(at(NOW), /Run by OKX\. 812 players\./);
   // Ended, with a result still to come. Nobody new can join now, so the code is no longer offered.
-  assert.match(at(after, { ended: true }), /Ended \w+day \d+ \w{3}, \d\d:\d\d\. The winners are named when the last result is in\./);
+  assert.match(at(after, { ended: true }), /Ended \w+day \d+ \w{3}, \d{1,2}(:\d\d)? [ap]m\. The winners are named when the last result is in\./);
   assert.ok(!at(after, { ended: true }).includes("Invite code") && !at(after, { ended: true }).includes("Anyone with this code can join"));
   // Decided, and nobody scored.
   assert.match(at(after, done), /Nobody scored, so there is no winner\./);

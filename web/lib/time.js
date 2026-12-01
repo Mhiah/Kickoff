@@ -21,6 +21,12 @@ export function clock(seconds, timeZone) {
   return part(seconds, { hour: "2-digit", minute: "2-digit", hour12: false }, timeZone);
 }
 
+/** "12 am", "9:30 pm": a time the way people say it. */
+export function clock12(seconds, timeZone) {
+  const [h, m] = clock(seconds, timeZone).split(":").map(Number);
+  return `${(h % 12) || 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h % 24 < 12 ? "am" : "pm"}`;
+}
+
 /** When picks close for a match that starts at `kickoff`. */
 export const closesAt = (kickoff) => kickoff - CLOSES_BEFORE;
 

@@ -344,10 +344,13 @@ h1.under { margin-top: 6px; }
 .form .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
 .form .lab { margin-top: 14px; font-size: 14.5px; font-weight: 600; }
 .form .duo > * { min-width: 0; }
-.form .duo.days { grid-template-columns: 2fr 3fr; }
+.form .duo.days { grid-template-columns: 3fr 2fr; }
 .form .lab .either { margin-top: 6px; gap: 6px; }
 .form .lab .either span { padding: 13px 4px; }
 .form input[type="date"] { min-width: 0; min-height: 50px; appearance: none; -webkit-appearance: none; }
+.form select { display: block; width: 100%; min-width: 0; min-height: 50px; margin-top: 6px; padding: 12px 10px 12px 14px; font: 400 18px var(--serif); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 12px; }
+.form select:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.form select option { color: var(--ink); background: var(--paper); }
 .form .for-brand > .hint { margin-top: 10px; font-size: 14.5px; }
 .form [data-share]:empty { display: none; }
 /* A brand's group, for whoever started it: who to pay, and where to say it was paid. */
