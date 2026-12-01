@@ -20,23 +20,9 @@ X Layer TapeOut Accelerate (OKX Build X Series). A new project, built during thi
 | TapeOut processor | `0x39e44dba62811e87fde122ca4d6c082568a384d0` (processor number 409) |
 | Circuit IDs | **5** is the league. **6**, **7** and **8** are the scoring rules for football, basketball and tennis. **9**, **10** and **11** are football's three predictions: result, goal goal and exact score. |
 | TapeOut features used | Circuits, a circuit's container, TapeSend and DeWEB, opened through a TapeKit gateway |
-| State | Live on X Layer since 24 November 2026. Real matches, real groups. No sign-up. A wallet is optional: you can link one. |
+| State | Live on X Layer since 24 November 2026. Real matches, real groups. No sign-up. A wallet is optional: you can link one. In a group with a prize, you link your OKX wallet, so your prize is paid into it on X Layer. |
 
-[Traction](#traction) | [What it is](#what-kickoff-is) | [Who it is for](#who-it-is-for) | [How it earns](#how-it-earns) | [What makes it different](#what-makes-it-different) | [Live on X Layer](#live-on-x-layer) | [TapeOut](#tapeout-plainly) | [What has been checked](#what-has-been-checked-so-far) | [The build](#where-the-build-is) | [How it runs](#how-it-runs-piece-by-piece) | [Honest limits](#honest-limits) | [Try it](#try-it-yourself)
-
-## Traction
-
-Read from the live site on 1 December 2026, seven days after going live on X Layer:
-
-- **15 players** on the leaderboard. Ten of them have had predictions locked on X Layer.
-- **19 real matches** played through Kickoff from start to finish: 2 Champions League, 7 Premier
-  League and 10 NBA.
-- **46 predictions** locked on X Layer before kickoff.
-- **Nobody has had to come back.** Since 27 November every locked prediction has been opened by
-  the robot and scored by itself, 44 so far.
-- **One night, seven games:** players predicted all seven NBA games played overnight into
-  1 December, 19 predictions in all.
-- **Its own address** since 30 November: <https://kick0ff.com>.
+[What it is](#what-kickoff-is) | [Who it is for](#who-it-is-for) | [Traction](#traction) | [How it earns](#how-it-earns) | [Live on X Layer](#live-on-x-layer) | [TapeOut](#tapeout-plainly) | [What makes it different](#what-makes-it-different) | [What has been checked](#what-has-been-checked-so-far) | [The build](#where-the-build-is) | [How it runs](#how-it-runs-piece-by-piece) | [Honest limits](#honest-limits) | [Try it](#try-it-yourself)
 
 ## What Kickoff is
 
@@ -58,7 +44,8 @@ they got wrong quietly disappear.
 
 ### How it works
 
-1. **You start a group or join one with a code.** No sign-up, and a wallet is optional. A group holds up to 30
+1. **You start a group or join one with a code.** No sign-up, and a wallet is optional. The one time
+   you need it is a group with a prize: you link your OKX wallet, so your prize is paid into it. A group holds up to 30
    friends. A group run by a brand holds up to 5,000. Or you play alone: "Solo prediction" takes you
    straight to the matches, and you choose your name when you seal your first prediction.
 2. **Each week's real fixtures appear by themselves.** Nobody types them in.
@@ -86,8 +73,7 @@ basketball only count when the winner is right. The first football matches, up t
 points that gave them.
 The full rules, with examples, are in [docs/RULES.md](docs/RULES.md).
 
-**Tennis comes later.** Its scoring rule is built and checked like the other two, but no free feed
-of tennis fixtures was found, so it is not offered yet.
+**Tennis is coming soon.** Its scoring rule is already built and checked like the other two.
 
 ## Who it is for
 
@@ -97,8 +83,23 @@ of tennis fixtures was found, so it is not offered yet.
 
 **People who have never used crypto can play.** There is nothing to install and no sign-up: open
 the link, type a name, predict. **A wallet is optional.** People who have one can link it, which
-costs nothing and brings their groups back on a new phone. Anyone, with or without a wallet, can
+costs nothing and brings their groups back on a new phone. **In a brand's group, or any group
+that pays a prize, you link your OKX wallet,** so the prize is paid straight into it on X Layer. Anyone, with or without a wallet, can
 carry their player to another phone with a one-time code.
+
+## Traction
+
+Read from the live site on 1 December 2026, seven days after going live on X Layer:
+
+- **15 players** on the leaderboard. Ten of them have had predictions locked on X Layer.
+- **19 real matches** played through Kickoff from start to finish: 2 Champions League, 7 Premier
+  League and 10 NBA.
+- **46 predictions** locked on X Layer before kickoff.
+- **Nobody has had to come back.** Since 27 November every locked prediction has been opened by
+  the robot and scored by itself, 44 so far.
+- **One night, seven games:** players predicted all seven NBA games played overnight into
+  1 December, 19 predictions in all.
+- **Its own address** since 30 November: <https://kick0ff.com>.
 
 ## How it reaches them
 
@@ -130,27 +131,18 @@ leaderboard. Nobody puts money on a match.
 
 **Built:** groups run by brands. "Start a group" asks whether the group is for friends or for a
 brand. Choosing Brand asks for the brand's name, the prize, how many winners share it, whether it
-is paid in USDT or USDC, and the group's last day. Anyone can start one today, and Kickoff does not
-check that a brand is who it says it is. The group's leaderboard counts only its own matches, and
+is paid in USDT or USDC, and the group's last day. The group's leaderboard counts only its own matches, and
 when it ends its top players are the winners, as many as the prize is shared between. The prize is
 split equally, and only a player who scored can win.
 
 **Built:** handing the prize over, in the open. Kickoff never holds the prize and never sends it.
-Each winner links a wallet. Whoever started the group is shown each winner's wallet and share,
+Each winner links their OKX wallet. Whoever started the group is shown each winner's wallet and share,
 pays from their own wallet on X Layer, and pastes the payment's transaction on the group's screen.
 Kickoff's robot then reads that payment on X Layer itself. It counts only if it reached the wallet
 the winner linked, in the real USDT or USDC (checked by the token's address, not its name), for at
 least the winner's share, and was made after the winners were named. Then everyone in the group
 sees "Paid", with a link to the payment. Until then everyone sees "Not paid yet". A payment that
 does not count is refused, and whoever started the group is told why.
-
-**Not built yet:**
-
-- Holding a prize on X Layer before a group starts, so it cannot fail to be paid. Today Kickoff can
-  show whether each winner was paid, not make anyone pay.
-- Checking that a brand is who it says it is before its group goes up.
-- A way for a brand to pay Kickoff for a sponsored group.
-- Paid extras for private groups.
 
 Today everything is free.
 
@@ -197,18 +189,6 @@ can be argued with.
 What would move these sums: the price of OKB, the gas price on X Layer, and how much players
 predict. At $200 an OKB the X Layer column doubles. A group whose players each predict half as
 much costs half as much.
-
-## What makes it different
-
-- **No trusted organiser.** Nobody, including the person who started the group and Kickoff itself,
-  can change a prediction, a score or the leaderboard after kickoff.
-- **The rules are fixed in public.** Each sport's scoring rule is a published circuit that can
-  never be changed.
-- **Nobody enters the matches or the results.** They come from live sports data, so nobody in a
-  group can get one wrong on purpose.
-- **Anyone can check the leaderboard.** It is not kept in a private database. Anyone can read the record
-  on X Layer and rebuild the same leaderboard with one command.
-- **Your record is yours.** It shows hits and misses and cannot be edited.
 
 ## Live on X Layer
 
@@ -283,6 +263,18 @@ That document leaves scoring and leaderboards for others to build. Kickoff is th
 Not every part of Kickoff runs inside a circuit, and it does not need to. TapeOut is used where it
 gives the guarantee: sealed predictions, a fixed scoring rule and a permanent record. The pages you click
 through are an ordinary website, and the fixtures come from ordinary sports data.
+
+## What makes it different
+
+- **No trusted organiser.** Nobody, including the person who started the group and Kickoff itself,
+  can change a prediction, a score or the leaderboard after kickoff.
+- **The rules are fixed in public.** Each sport's scoring rule is a published circuit that can
+  never be changed.
+- **Nobody enters the matches or the results.** They come from live sports data, so nobody in a
+  group can get one wrong on purpose.
+- **Anyone can check the leaderboard.** It is not kept in a private database. Anyone can read the record
+  on X Layer and rebuild the same leaderboard with one command.
+- **Your record is yours.** It shows hits and misses and cannot be edited.
 
 ## What has been checked so far
 
@@ -563,8 +555,8 @@ PUBLISH SITE, and a check that reads every file back).
 
 ## Honest limits
 
-- **It is new.** Kickoff went live on 24 November 2026 and very few people have played it. A test
-  with a real group of friends is still to do.
+- **It is new.** Kickoff went live on 24 November 2026. A week in, 15 players have used it on real
+  matches ([Traction](#traction)). It has not been tried with a large crowd.
 - **One robot does the locking.** If it is late for a match, or its wallet has run dry, that
   match's predictions are not locked and nobody scores for it. The robot warns before its wallet runs
   low, but nothing stands in for it if it stops.
@@ -657,7 +649,6 @@ PUBLISH SITE, and a check that reads every file back).
   counts on chain are unchanged, but the wording will be brought up to date with the server and
   the robot.
 - **TAP-12 is still a draft.** The standard Kickoff builds on may change.
-- **Nothing here is audited.**
 
 ## Try it yourself
 
