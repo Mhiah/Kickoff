@@ -148,7 +148,7 @@ export function tableHtml() {
   const rows = table
     .map(
       (row) =>
-        `<tr class="${row.name === group.you ? "you" : ""}"><td>${row.position}</td><td>${esc(row.name)}${row.name === group.you ? '<span class="tag">you</span>' : ""}</td><td>${row.threes}</td><td>${row.ones}</td><td class="pts">${row.points}</td></tr>`,
+        `<tr class="${row.name === group.you ? "you" : ""}"><td>${row.position}</td><td${nameSize(row.name)}>${esc(row.name)}${row.name === group.you ? '<span class="tag">you</span>' : ""}</td><td>${row.threes}</td><td>${row.ones}</td><td class="pts">${row.points}</td></tr>`,
     )
     .join("");
   const shared = you.sharedWith.length
@@ -213,6 +213,12 @@ const STAR = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentCol
  * most points in the last finished week, Monday to Sunday. They get a star after their
  * name, and pressing the star says why. `open` is whether that is showing.
  */
+/**
+ * A name on a leaderboard always stays on one line. A long one is written smaller so it fits:
+ * names can be up to 24 letters.
+ */
+const nameSize = (name) => (String(name).length > 19 ? ' class="n3"' : String(name).length > 13 ? ' class="n2"' : "");
+
 function boardHtml(board, empty, best = null, open = false) {
   if (board.rows.length === 0) return `<p class="small muted" style="margin-top:10px">${empty}</p>`;
   const top = board.rows.filter((row) => !row.below);
@@ -222,7 +228,7 @@ function boardHtml(board, empty, best = null, open = false) {
     const star = starred ? `<button type="button" class="star" data-week-star aria-expanded="${open}" aria-label="Player of the week">${STAR}</button>` : "";
     // Why, on a line of its own under the row, the full width of the leaderboard.
     const why = starred ? `<tr class="week-note${row.you ? " you" : ""}"${open ? "" : " hidden"}><td></td><td colspan="4">Player of the week: ${esc(best.name)}, ${best.points} ${best.points === 1 ? "point" : "points"}</td></tr>` : "";
-    return `<tr class="${row.you ? "you" : ""}"><td>${row.place ?? "–"}</td><td>${starred ? `<span class="starred">${esc(row.name)}${star}</span>` : esc(row.name)}${row.you ? '<span class="tag">you</span>' : ""}</td><td>${row.threes}</td><td>${row.ones}</td><td class="pts">${row.points}</td></tr>${why}`;
+    return `<tr class="${row.you ? "you" : ""}"><td>${row.place ?? "–"}</td><td${nameSize(row.name)}>${starred ? `<span class="starred">${esc(row.name)}${star}</span>` : esc(row.name)}${row.you ? '<span class="tag">you</span>' : ""}</td><td>${row.threes}</td><td>${row.ones}</td><td class="pts">${row.points}</td></tr>${why}`;
   };
   const gap = below.length ? `<tr class="gap"><td colspan="5">…</td></tr>` : "";
   return `<div class="glass clip"><table class="table board"><thead><tr><th><span hidden>Place</span></th><th>Player</th><th>3-pt<span class="long"> predictions</span></th><th>1-pt<span class="long"> predictions</span></th><th>Points</th></tr></thead><tbody>${top.map(line).join("")}${gap}${below.map(line).join("")}</tbody></table></div>`;

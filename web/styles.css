@@ -161,13 +161,18 @@ body.public .tabs { display: none; }
 .table td:first-child, .table th:first-child { padding-left: 16px; text-align: left; width: 38px; color: var(--muted); }
 .table td:last-child, .table th:last-child { padding-right: 16px; }
 .table td:nth-child(2) { text-align: left; font-weight: 600; }
+.table th .long { display: none; }
 .table .pts { font-weight: 700; font-size: 19px; }
 /* A leaderboard's three number columns are the same width, with each number in the middle of its
-   own, so the numbers sit the same distance apart. The last is wider by the card's edge. */
-.table.board { table-layout: fixed; }
-.table.board td:nth-child(2) { overflow-wrap: break-word; }
-.table.board th:nth-child(n+3), .table.board td:nth-child(n+3) { width: 58px; padding-left: 8px; padding-right: 8px; text-align: center; }
-.table.board th:last-child, .table.board td:last-child { width: 66px; padding-right: 16px; }
+   own, so the numbers sit the same distance apart. The last is wider by the card's edge. The
+   name takes all the room that is left and always stays on one line: a long one is written
+   smaller, and only one too long even for that is cut short with "…". */
+.table.board th:nth-child(n+3), .table.board td:nth-child(n+3) { width: 54px; min-width: 54px; padding-left: 8px; padding-right: 8px; text-align: center; }
+.table.board th:last-child, .table.board td:last-child { width: 62px; min-width: 62px; padding-right: 16px; }
+.table.board th:nth-child(2) { width: 100%; }
+.table.board tr:not(.week-note):not(.gap) td:nth-child(2) { width: 100%; max-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.table.board td.n2 { font-size: 14px; }
+.table.board td.n3 { font-size: 12.5px; }
 .table tr.you td { background: var(--soft); }
 .table tr.gap td { text-align: center; color: var(--muted); padding: 2px 8px 6px; }
 .tag { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--ink); color: var(--paper); margin-left: 7px; vertical-align: 1px; }
@@ -216,7 +221,6 @@ body.public .tabs { display: none; }
 .trio .glass, .trio .btn { margin-top: 14px; }
 @media (max-width: 899px) {
   /* A phone's leaderboard has no room for the long headings: "3-pt", "1-pt", "Points". */
-  .table th .long { display: none; }
   .trio { margin-top: 44px; }
   .trio section + section { margin-top: 44px; }
   .trio h2 { margin: 0 0 12px; }
@@ -454,8 +458,6 @@ h1.under { margin-top: 6px; }
   .ways-in { display: flex; flex-wrap: wrap; gap: 8px 24px; }
   .ways-in .wallet-row { font-size: 14px; }
   .ways-in .wallet-row + .wallet-row { margin-top: 0; }
-  .table.board th:nth-child(n+3), .table.board td:nth-child(n+3) { width: 84px; }
-  .table.board th:last-child, .table.board td:last-child { width: 92px; }
   .titlebar .actions .more { margin: 0 6px 0 0; }
   .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
   .brand-tiles { margin-top: 20px; }
@@ -467,7 +469,7 @@ h1.under { margin-top: 6px; }
   .tile small { display: block; color: var(--muted); font-size: 13.5px; }
   .tile b { display: block; font-size: 27px; line-height: 1.2; margin: 4px 0 2px; }
   .tile span { font-size: 13.5px; color: var(--muted); }
-  .cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 34px; align-items: start; margin-top: 6px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: start; margin-top: 6px; }
 
   /* home on a computer: the headline beside the pick slip */
   .hero { display: grid; grid-template-columns: 1.1fr 0.9fr; grid-template-areas: "say demo" "do demo"; column-gap: 56px; align-items: center; padding: 30px 0 10px; }
@@ -500,13 +502,9 @@ h1.under { margin-top: 6px; }
 @media (prefers-reduced-motion: no-preference) {
   .switch i, .toggle span { transition: left 0.15s ease, background-color 0.15s ease; }
 }
-
-/* The long headings ("3-pt predictions") need a wide leaderboard: on a narrower computer screen
-   they are the short ones, so names keep their room. */
-@media (min-width: 900px) and (max-width: 1499px) {
-  .table th .long { display: none; }
-}
-@media (min-width: 1500px) {
-  .table.board th:nth-child(n+3), .table.board td:nth-child(n+3) { width: 120px; }
-  .table.board th:last-child, .table.board td:last-child { width: 128px; }
+/* A wide screen has room for wider number columns. A narrower computer window keeps the phone's,
+   so names keep their room. */
+@media (min-width: 1200px) {
+  .table.board th:nth-child(n+3), .table.board td:nth-child(n+3) { width: 80px; min-width: 80px; }
+  .table.board th:last-child, .table.board td:last-child { width: 88px; min-width: 88px; }
 }
