@@ -147,8 +147,6 @@ function fixtureRow(ctx, id) {
 
 function weekHtml(ctx) {
   const ids = inOrder(ctx);
-  const picked = ids.filter((id) => yourPicks(ctx, id).length).length;
-  const total = ctx.real ? ids.length : week.total;
   const dayNames = [...new Set(ids.map((id) => dayLabel(ctx.fixtures[id].kickoff)))];
   const days = dayNames
     .map((day) => {
@@ -166,7 +164,6 @@ function weekHtml(ctx) {
   return `
   <h2>This week</h2>
   <div class="chips" role="group" aria-label="Show one competition"><button type="button" data-filter="all" aria-pressed="true">All</button>${chips}</div>
-  <p class="small muted" style="margin:10px 0 0">You have predicted ${picked} of ${total} matches. Predict as many as you like.</p>
   ${days}
   <p class="small muted" data-empty hidden style="margin-top:14px">No matches in this competition this week.</p>
   ${ctx.real ? "" : `<p class="say-so"><button type="button" class="link" data-preview-note="In this preview only five of the week's matches are shown.">Show all ${week.total} matches this week</button></p>`}

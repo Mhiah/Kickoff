@@ -206,7 +206,7 @@ test("the next match to predict is the soonest one you have not picked", async (
   for (const id of ["int-bar", "ars-che"]) all = await sealOn(all, id, { home: 0, away: 0 });
   for (const id of ["nyk-mil", "gsw-den"]) all = await sealOn(all, id, { winner: "home", band: "A" });
   assert.ok(nextUp(all), "with everything predicted, it still points at a match that is open");
-  assert.match(league(null, all).html, /You have predicted 5 of 80 matches/);
+  assert.match(league(null, all).html, /<small>Predicted this week<\/small><b>5 of 80<\/b>/);
 });
 
 test("a prediction sealed for a match that has since moved is not counted for the new one", async () => {

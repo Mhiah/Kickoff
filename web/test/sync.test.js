@@ -205,7 +205,7 @@ test("real matches replace the made-up ones, and each is only shown if its id ch
   assert.ok(!JSON.stringify(c.fixtures).includes("Spurs"), "the match whose id does not fit is not shown");
   const html = league(null, c).html;
   assert.match(html, /Arsenal v Chelsea/);
-  assert.match(html, /You have predicted 0 of 2 matches/);
+  assert.match(html, /<small>Predicted this week<\/small><b>0 of 2<\/b>/);
   assert.ok(!html.includes("Real Madrid"), "the made-up matches are gone");
   assert.ok(!html.includes("made up"), "nothing on the screen is made up any more");
   assert.ok(!html.includes("Nothing here is live yet"));

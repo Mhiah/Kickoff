@@ -111,7 +111,7 @@ test("a match with any of the three made counts as predicted, and is not offered
   if (sibling) {
     ctx = await sealOn(ctx, sibling, ctx.fixtures[sibling].sport === GOAL_GOAL ? { both: true } : { home: 1, away: 0 });
     assert.notEqual(nextUp(ctx), first);
-    assert.match(league(null, ctx).html, /You have predicted 1 of/);
+    assert.match(league(null, ctx).html, /<small>Predicted this week<\/small><b>1 of /);
   }
 });
 

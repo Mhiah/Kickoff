@@ -97,9 +97,9 @@ test("the made-up data agrees with itself", () => {
 });
 
 test("the league screen counts the predictions sealed on this device", async () => {
-  assert.match(league(null, ctx).html, new RegExp(`You have predicted 0 of ${week.total} matches`));
+  assert.match(league(null, ctx).html, new RegExp(`<small>Predicted this week</small><b>0 of ${week.total}</b>`));
   const after = await sealOn(ctx, "ars-che", { home: 2, away: 1 });
-  assert.match(league(null, after).html, new RegExp(`You have predicted 1 of ${week.total} matches`));
+  assert.match(league(null, after).html, new RegExp(`<small>Predicted this week</small><b>1 of ${week.total}</b>`));
 });
 
 test("names are made safe before they go on the page", () => {
