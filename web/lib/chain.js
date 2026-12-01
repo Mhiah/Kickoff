@@ -41,9 +41,14 @@ export function createChain({ store, node = null, nodes = XLAYER.nodes, read = t
      * What X Layer held when last read, or null if it has not been read for this league.
      * @returns {
      *   at, block   when it was read (seconds), and X Layer's block number then
-     *   matches     { "<match id>": { kickoff, state, lock: { at, count, root, tx } or null } }
-     *               `lock` is the lock in force: the last one stamped before kickoff
+     *   matches     { "<match id>": { kickoff, state, label, lock: { at, count, root, tx } or null } }
+     *               `lock` is the lock in force: the last one stamped before kickoff. `label`
+     *               is the match as it was announced: "Premier League: Arsenal v Chelsea"
      *   points      { "<player id>": { points, threes, ones } }, from opened picks and results
+     *   scored      { "<player id>": [["<match id>", points], ...] } for the players asked about:
+     *               each match that gave them points. A brand's leaderboard counts only its own
+     *               matches, so its points are added up from these. Missing in what an older
+     *               version kept, until X Layer is read again
      *   joined      { "<player id>": when they joined Kickoff, in seconds }, as the league published
      *               it with the opened picks. Players level on points are ordered by it.
      * }
@@ -71,6 +76,7 @@ export function createChain({ store, node = null, nodes = XLAYER.nodes, read = t
           matches[hex(m.id)] = {
             kickoff: m.kickoff,
             state: m.state,
+            label: m.label ?? "",
             lock: inForce ? { at: inForce.lockedAt, count: inForce.count, root: hex(inForce.root), tx: txOf.get(inForce.index) ?? null } : null,
           };
         }
@@ -80,7 +86,12 @@ export function createChain({ store, node = null, nodes = XLAYER.nodes, read = t
           points[hex(row.player)] = { points: row.points, threes: row.threes, ones: row.ones };
           if (Number.isSafeInteger(row.joined)) joined[hex(row.player)] = row.joined;
         }
-        store.write(CHAIN_KEY, JSON.stringify({ league, at: now(), block: built.block, nodes: built.nodes ?? null, matches, points, joined }));
+        const scored = {};
+        for (const player of players) {
+          const id = hex(player);
+          scored[id] = (built.records?.[id] ?? []).filter((line) => line.state === "scored" && line.points > 0).map((line) => [hex(line.match), line.points]);
+        }
+        store.write(CHAIN_KEY, JSON.stringify({ league, at: now(), block: built.block, nodes: built.nodes ?? null, matches, points, joined, scored }));
         self.unreachable = false;
         self.disagree = null;
       } catch (error) {

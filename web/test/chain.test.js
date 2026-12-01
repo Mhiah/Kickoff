@@ -122,22 +122,54 @@ test("the browser keeps the joining times X Layer holds, and the Check screen ch
   assert.ok(!checkScreen(undefined, ctxWith(older)).html.includes("The order"));
 });
 
-test("a brand's group is checked from the top of its leaderboard and your own row, since it is too big to list", async () => {
+test("a brand's leaderboard is checked from its top and your own row, counting only the brand's own matches", async () => {
   const { node } = await seasonOnANode();
   const chain = createChain({ store: createStore(new FakeStorage()), node: node.ask, now: () => NOW });
   await chain.refresh({ league, players: [ada, bola, chidi] });
   const c = ctxWith(chain.view(league), { me: chidi });
-  // The group lists only Chidi's own seat. The ids to look up come with the leaderboard's rows.
-  c.mine.group = { code: "WORLDCU-4821", name: "World Cup Predictions", plays: ["pl"], startedBy: null, brand: "OKX", players: 3, members: [{ player: chidi, name: "Chidi" }] };
-  c.standings.group.rows = [["Ada", ada, 7], ["Bola", bola, 4], ["Chidi", chidi, 1]].map(([name, id, points], i) => ({ place: i + 1, name, threes: 0, ones: 0, points, you: id === chidi, players: [id] }));
+  // The brand lists only Chidi's own seat. The ids to look up come with its leaderboard's rows.
+  // A brand with no end counts everything its players have played.
+  c.mine.group = null;
+  c.mine.brand = { code: "WORLDCU-4821", name: "World Cup Predictions", plays: ["pl"], startedBy: null, brand: "OKX", players: 3, members: [{ player: chidi, name: "Chidi" }] };
+  c.brandStandings = { group: { players: 3, rows: [["Ada", ada, 7], ["Bola", bola, 4], ["Chidi", chidi, 1]].map(([name, id, points], i) => ({ place: i + 1, name, threes: 0, ones: 0, points, you: id === chidi, players: [id] })) } };
   const html = checkScreen(undefined, c).html;
+  assert.match(html, /<h2>World Cup Predictions's points<\/h2>/);
   assert.match(html, /<td>Ada<\/td><td>7<\/td><td>7<\/td><td class="pts">✓<\/td>/);
   assert.match(html, /<td>Bola<\/td><td>4<\/td><td>4<\/td><td class="pts">✓<\/td>/);
   assert.match(html, /<tr class="you"><td><\/td><td>Chidi<\/td><td>1<\/td><td>1<\/td><td class="pts">✓<\/td>/);
-  assert.match(html, /The top of the group's leaderboard, and you\./);
+  assert.match(html, /The top of the brand's leaderboard, and you\./);
   // Kickoff saying something X Layer does not is still caught.
-  c.standings.group.rows[1].points = 5;
+  c.brandStandings.group.rows[1].points = 5;
   assert.match(checkScreen(undefined, c).html, /<td>Bola<\/td><td>4<\/td><td>5<\/td><td class="pts"><span class="muted">Not yet<\/span><\/td>/);
+  // What was read keeps each asked player's points match by match, and they add up to the total.
+  const seen = chain.view(league);
+  for (const [who, total] of [[ada, 7], [bola, 4], [chidi, 1]]) assert.equal(seen.scored[who].reduce((sum, [, points]) => sum + points, 0), total);
+  assert.ok(seen.scored[ada].every(([match]) => seen.matches[match]));
+
+  // A brand with an end counts only its own matches: in the competitions it plays, from when it
+  // started until it closes. Ada has 8 points on X Layer, and 3 of them are the brand's.
+  const T = START;
+  const lock = { at: 1, count: 1, root: "cd", tx: null };
+  const hand = {
+    league, at: NOW, block: 5, joined: {},
+    matches: {
+      m1: { kickoff: T + 100, state: "final", label: "Premier League: Arsenal v Chelsea", lock },
+      m2: { kickoff: T - 100, state: "final", label: "Premier League: Everton v Fulham", lock }, // before the brand started
+      m3: { kickoff: T + 200, state: "final", label: "NBA: Lakers v Celtics", lock }, // a competition it does not play
+      m4: { kickoff: T + 5000, state: "final", label: "Premier League: Leeds v Wolves", lock }, // after it closed
+    },
+    points: { [ada]: { points: 8, threes: 2, ones: 2 } },
+    scored: { [ada]: [["m1", 3], ["m2", 3], ["m3", 1], ["m4", 1]] },
+  };
+  const w = ctxWith(hand);
+  w.mine.brand = { code: "CUP-0001", name: "Cup", brand: "Cup", plays: ["pl"], startedAt: T, ends: T + 1000, players: 1, members: [{ player: ada, name: "Ada" }] };
+  w.brandStandings = { group: { players: 1, rows: [{ place: 1, name: "Ada", threes: 1, ones: 0, points: 3, you: true, players: [ada] }] } };
+  assert.match(checkScreen(undefined, w).html, /<h2>Cup's points<\/h2>[\s\S]*<tr class="you"><td><\/td><td>Ada<\/td><td>3<\/td><td>3<\/td><td class="pts">✓<\/td>/);
+  assert.match(checkScreen(undefined, w).html, /Only the brand's own matches count\./);
+  // What an older version kept has no points match by match: the screen waits for the next read, and never shows a wrong number.
+  const older = { ...hand };
+  delete older.scored;
+  assert.match(checkScreen(undefined, { ...w, chain: older }).html, /<h2>Cup's points<\/h2>\s*<p class="small muted" style="margin-top:10px">Reading X Layer…<\/p>/);
 });
 
 test("the Check screen is plain about having nothing to show", () => {

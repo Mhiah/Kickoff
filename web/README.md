@@ -23,7 +23,8 @@ The Kickoff website.
 | Match | `#/match/<match>` | What everyone said, the result, and any dispute |
 | My record | `#/record` | One player's picks and points |
 | Check it yourself | `#/check` | When each set of picks was sealed, what was refused, and how to rebuild the table |
-| Group | `#/group` | Start a group or join one with a code. Then: the invite code, the competitions the group plays, the players |
+| Group | `#/group` | A group of friends. Start one or join one with a code. Then: the invite code, the competitions the group plays, the players |
+| Brand | `#/brand` | A brand's group, apart from everything else. Join one with its code or start one. Then: its prize and when it closes, its own matches, its own leaderboard, and the code to copy |
 
 ## The look
 

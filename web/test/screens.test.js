@@ -7,7 +7,7 @@ import { readFileSync, statSync } from "node:fs";
 import { COMPETITIONS, group, match, record, scores, week } from "../data/sample.js";
 import { NOW, contextAt, sealOn } from "./helpers.js";
 import { ordinal, placeName, standings } from "../lib/standings.js";
-import { checkScreen, frame, groupScreen, home, league, matchScreen, pick, recordScreen, reminderFor } from "../screens.js";
+import { brandScreen, checkScreen, frame, groupScreen, home, league, matchScreen, pick, recordScreen, reminderFor } from "../screens.js";
 
 const file = (name) => new URL(`../${name}`, import.meta.url);
 // The styles with the comments taken out, so a word in a comment cannot fail or pass a check.
@@ -251,9 +251,11 @@ test("Remind my group is not shown when nothing the group plays is open, or in a
   const none = { ...realGroup, plays: [] };
   assert.equal(reminderFor(inGroup, none), null);
   assert.ok(!groupScreen(undefined, { ...inGroup, mine: { ...inGroup.mine, group: none, groups: [none] } }).html.includes("Remind my group"));
-  // A brand's group is too big to be anyone's to remind.
+  // A brand's group is on the Brand tab, where nothing reminds a group or invites a friend: the code is the way in.
   const brand = { ...realGroup, brand: "A brand", players: 4000 };
-  assert.ok(!groupScreen(undefined, { ...inGroup, mine: { ...inGroup.mine, group: brand, groups: [brand] } }).html.includes("Remind my group"));
+  const onBrand = brandScreen(undefined, { ...inGroup, mine: { ...inGroup.mine, group: null, brand, groups: [brand] } }).html;
+  assert.ok(!/Remind my group|Invite a friend/.test(onBrand));
+  assert.match(onBrand, /data-copy="SUNDAYB-4821">Copy<\/button>/);
   // Someone in no group has no button either.
   assert.ok(!groupScreen(undefined, ctx).html.includes("Remind my group"));
 });
@@ -296,12 +298,20 @@ test("the other phone has a place to type the code, and is told when the code wi
 
 // ---- A brand group's prize
 
-test("starting a group offers Friends or Brand, and Brand asks for the prize, the winners, what it is paid in, the last day and the time", () => {
-  const html = groupScreen("start", ctx).html;
-  // Friends is chosen to begin with, and the brand's boxes are there for when Brand is.
-  assert.match(html, /<form class="glass form" data-form="start" data-kind="friends" novalidate>/);
-  assert.match(html, /<input type="radio" name="kind" value="friends" checked><span>Friends<\/span>/);
-  assert.match(html, /<input type="radio" name="kind" value="brand"><span>Brand<\/span>/);
+test("the Group tab starts a group of friends, and the Brand tab starts a brand's: the prize, the winners, what it is paid in, the last day and the time", () => {
+  // The Group tab: a name for the group, and nothing about a brand or a prize.
+  const friends = groupScreen("start", ctx).html;
+  assert.match(friends, /<form class="glass form" data-form="start" data-kind="friends" novalidate>/);
+  assert.match(friends, /<input type="hidden" name="kind" value="friends">/);
+  assert.match(friends, /<label>Group name<input name="name"/);
+  assert.ok(!/name="(brand|amount|winners|token|lastTime)"|Brand name|Prize/.test(friends));
+  // The Brand tab: the brand's name is the group's name, so no other name is asked for.
+  const start = brandScreen("start", ctx);
+  const html = start.html;
+  assert.equal(start.tab, "brand");
+  assert.match(html, /<form class="glass form" data-form="start" data-kind="brand" novalidate>/);
+  assert.match(html, /<input type="hidden" name="kind" value="brand">/);
+  assert.ok(!html.includes("Group name") && !html.includes('type="radio" name="kind"'));
   for (const name of ["brand", "amount", "winners"]) assert.match(html, new RegExp(`<input name="${name}"`));
   assert.match(html, /<input type="radio" name="token" value="USDT" checked><span>USDT<\/span><\/label><label><input type="radio" name="token" value="USDC"><span>USDC<\/span>/);
   // The last day is asked for as day, month, year, in that order on every device, and starts on today.
@@ -315,9 +325,7 @@ test("starting a group offers Friends or Brand, and Brand asks for the prize, th
   assert.match(html, /<label>Time<select name="lastTime"><option value="00:00">12 am<\/option><option value="01:00">1 am<\/option>/);
   assert.match(html, /<option value="12:00">12 pm<\/option>/);
   assert.match(html, /<option value="23:59" selected>11:59 pm<\/option><\/select><\/label>/);
-  // A brand's group carries the brand's name: the group name is asked of friends only.
-  assert.match(html, /<div class="for-friends"><label>Group name<input name="name"/);
-  assert.match(html, /<div class="for-brand"><label>Brand name<input name="brand"/);
+  assert.match(html, /<label>Brand name<input name="brand"/);
   // Whoever starts it is told plainly that they pay, and that Kickoff holds nothing.
   assert.match(html, /You pay the winners yourself, on X Layer, when the group ends\. Kickoff never holds the prize\./);
   assert.ok(!/\b(bets?|betting|stakes?|picks?)\b/i.test(html.replace(/data-[a-z-]+|class="[^"]*"/g, "")));
@@ -325,7 +333,7 @@ test("starting a group offers Friends or Brand, and Brand asks for the prize, th
 
 test("a brand's group says when it ends, then who won, then whether each winner was paid", () => {
   const brandGroup = { ...realGroup, brand: "OKX", prize: "300 USDT shared by the top 3", startedBy: null, players: 812, members: [{ player: ctx.mine.player, name: "Bola", joinedAt: NOW }], ends: NOW + 3 * 86400, ended: false, decided: false, winners: [], share: "100 USDT" };
-  const at = (now, more = {}) => groupScreen(undefined, { ...ctx, now, mine: { ...ctx.mine, groups: [{ ...brandGroup, ...more }], group: { ...brandGroup, ...more }, name: "Bola" } }).html;
+  const at = (now, more = {}) => brandScreen(undefined, { ...ctx, now, mine: { ...ctx.mine, groups: [{ ...brandGroup, ...more }], group: null, brand: { ...brandGroup, ...more }, name: "Bola" } }).html;
   const after = brandGroup.ends + 3600;
   const won = (name, place, more = {}) => ({ place, name, points: 15 - place, you: false, linked: true, paid: null, ...more });
   const done = { ended: true, decided: true };
@@ -333,7 +341,8 @@ test("a brand's group says when it ends, then who won, then whether each winner 
   // Still running.
   assert.match(at(NOW), /<p class="sub prize"><b>Prize:<\/b> 300 USDT · Top 3<\/p>\n<p class="sub prize"><b>Ends:<\/b> \w+day \d+ \w{3}, \d{1,2}(:\d\d)? [ap]m<\/p>/);
   assert.match(at(NOW), /Invite code/);
-  assert.match(at(NOW), /Run by OKX\. 812 players\./);
+  assert.match(at(NOW), /<p class="sub">Run by OKX\.<\/p>/);
+  assert.match(at(NOW), /<small>Players<\/small><b>812<\/b>/);
   // Ended, with a result still to come. Nobody new can join now, so the code is no longer offered.
   assert.match(at(after, { ended: true }), /Ended \w+day \d+ \w{3}, \d{1,2}(:\d\d)? [ap]m\. The winners are named when the last result is in\./);
   assert.ok(!at(after, { ended: true }).includes("Invite code") && !at(after, { ended: true }).includes("Anyone with this code can join"));
@@ -366,19 +375,19 @@ test("whoever started a brand's group is shown who to pay, how much and where, a
   const winners = [{ place: 1, name: "Ada", points: 14, you: false, linked: true, paid: null }, { place: 2, name: "Chidi", points: 9, you: false, linked: false, paid: null }];
   const brandGroup = { ...realGroup, code: "HOOPS-0001", brand: "OKX", prize: "200 USDT shared by the top 2", startedBy: ctx.mine.player, players: 40, members: [{ player: ctx.mine.player, name: "Bola", joinedAt: NOW }], ends: NOW - 3600, ended: true, decided: true, winners, share: "100 USDT" };
   const pay = (name, place, more = {}) => ({ place, name, wallet: WALLET, what: "100 USDT", checking: null, refused: null, ...more });
-  const as = (more = {}) => groupScreen(undefined, { ...ctx, now: NOW, mine: { ...ctx.mine, groups: [{ ...brandGroup, ...more }], group: { ...brandGroup, ...more }, name: "Bola" } }).html;
+  const as = (more = {}) => brandScreen(undefined, { ...ctx, now: NOW, mine: { ...ctx.mine, groups: [{ ...brandGroup, ...more }], group: null, brand: { ...brandGroup, ...more }, name: "Bola" } }).html;
 
   // A player sees the winners and nothing about paying.
   assert.ok(!as().includes("Pay the winners") && !as().includes(WALLET));
   // Whoever started it: each winner, their share, their wallet to copy, and a box for the payment.
   const mine = as({ organiser: true, payIn: { symbol: "USDT", address: TOKEN }, toPay: [pay("Ada", 1), pay("Chidi", 2, { wallet: null })] });
-  assert.match(mine, /Run by OKX\. You started this group\. 40 players\./);
+  assert.match(mine, /<p class="sub">Run by OKX\. You started this group\.<\/p>/);
   assert.match(mine, /<h2>Pay the winners<\/h2>/);
   assert.match(mine, new RegExp(`<div class="sub">1st · 100 USDT</div></div><button type="button" class="btn small quiet" data-copy="${WALLET}">Copy wallet</button>`));
   assert.match(mine, /<form class="paid" data-form="paid" novalidate>\s*<input type="hidden" name="code" value="HOOPS-0001"><input type="hidden" name="place" value="1">/);
   assert.match(mine, /<button class="btn small go" type="submit">Mark as paid<\/button>/);
   // A winner with no wallet cannot be paid yet, and has no box.
-  assert.match(mine, /Has not linked a wallet yet\. Their Group screen asks them to\./);
+  assert.match(mine, /Has not linked a wallet yet\. Their Brand screen asks them to\./);
   assert.equal(mine.match(/data-form="paid"/g).length, 1);
   // Which token exactly, by its address, so the real one is sent.
   assert.match(mine, new RegExp(`USDT on X Layer is the token 0x779d…3736\\. <button type="button" class="link" data-copy="${TOKEN}">Copy its address</button>`));
@@ -391,4 +400,62 @@ test("whoever started a brand's group is shown who to pay, how much and where, a
   assert.match(refused, /data-form="paid"/);
   // Once everyone is paid there is nothing left to do, and the section goes.
   assert.ok(!as({ organiser: true, toPay: [] }).includes("Pay the winners"));
+});
+
+// ---- The Brand tab
+
+test("the menu has five tabs, and Brand is the last", () => {
+  const html = frame();
+  assert.deepEqual([...html.matchAll(/<nav class="tabs"[^>]*>(.*?)<\/nav>/gs)][0][1].match(/data-tab="(\w+)"/g).map((t) => t.slice(10, -1)), ["league", "record", "check", "group", "brand"]);
+  assert.match(html, /<a href="#\/brand" data-tab="brand">Brand<\/a>/);
+});
+
+test("someone in no brand is offered two things on the Brand tab: join with a code, or start one", () => {
+  const empty = brandScreen(undefined, ctx);
+  assert.equal(empty.tab, "brand");
+  assert.match(empty.html, /<h2>Join with a code<\/h2>/);
+  assert.match(empty.html, /<a class="btn quiet wide-btn" href="#\/brand\/start">Start a brand group<\/a>/);
+  // Being in a group of friends does not put anything of it here.
+  const friendsOnly = brandScreen(undefined, inGroup).html;
+  assert.match(friendsOnly, /<h2>Join with a code<\/h2>/);
+  assert.ok(!friendsOnly.includes("Sunday Ballers"));
+  assert.equal(brandScreen("join", ctx).tab, "brand");
+});
+
+test("the Brand tab has the brand's own matches and its own leaderboard, and the Group tab has neither", () => {
+  const upcoming = Object.values(ctx.fixtures).filter((f) => f.kickoff > NOW).sort((a, b) => a.kickoff - b.kickoff);
+  const last = upcoming.at(-1);
+  // The brand plays the Premier League only, and closes a minute after the last match on the list kicks off.
+  const brand = { ...realGroup, code: "CUP-0001", name: "Cup", brand: "Cup", prize: "60 USDT · Top 3", plays: ["pl"], startedAt: NOW - 3600, ends: last.kickoff + 60, players: 3, members: [{ player: ctx.mine.player, name: "Bola", joinedAt: NOW }] };
+  const rows = [["Ada", 7, false], ["Bola", 4, true], ["Chidi", 0, false]].map(([name, points, you], i) => ({ place: i + 1, name, threes: 0, ones: points, points, you, players: [] }));
+  const both = { ...inGroup, mine: { ...inGroup.mine, brand, groups: [realGroup, brand] }, brandStandings: { group: { players: 3, rows } } };
+  const shown = brandScreen(undefined, both);
+  assert.equal(shown.tab, "brand");
+  const html = shown.html;
+  assert.match(html, /<p class="sub">A brand group\.<\/p>/);
+  assert.match(html, /<p class="sub prize"><b>Prize:<\/b> 60 USDT · Top 3<\/p>/);
+  // Its own leaderboard, and this player's place in it.
+  assert.match(html, /Only this brand's matches count here\./);
+  assert.match(html, /<tr class="you"><td>2<\/td><td>Bola<span class="tag">you<\/span><\/td><td>0<\/td><td>4<\/td><td class="pts">4<\/td>/);
+  assert.match(html, /<small>Your place<\/small><b>2nd<\/b><span>of 3 players<\/span>/);
+  assert.match(html, /<small>Your points<\/small><b>4<\/b>/);
+  // Only the matches of the competitions it plays, and none that kick off once it has closed.
+  const listed = [...html.matchAll(/<div class="row" data-comp="(\w+)">/g)].map((m) => m[1]);
+  assert.ok(listed.length > 0 && listed.every((c) => c === "pl"), listed.join(","));
+  assert.equal(listed.length, upcoming.filter((f) => f.comp === "pl" && f.kickoff < brand.ends && f.lead !== false).length);
+  // A brand that closes before a match kicks off does not list it, or offer it as the next to predict.
+  const early = { ...brand, ends: last.kickoff };
+  const closed = brandScreen(undefined, { ...both, mine: { ...both.mine, brand: early, groups: [realGroup, early] } }).html;
+  assert.ok(!closed.includes(`href="#/pick/${last.id ?? ""}"`) || !last.id);
+  assert.equal([...closed.matchAll(/<div class="row" data-comp="pl">/g)].length, 0);
+  // The player links a wallet here, and is told what it is for.
+  assert.match(html, /<h2>You<\/h2>/);
+  assert.match(html, /Link your OKX wallet, so a prize can be paid to it on X Layer\./);
+  assert.ok(!/Invite a friend|Remind my group/.test(html));
+  // The Group tab is the group of friends alone, and the brand is not one of its "other groups".
+  const group = groupScreen(undefined, both).html;
+  assert.match(group, /Sunday Ballers/);
+  assert.ok(!group.includes("Cup") && !group.includes("Prize:") && !group.includes("Your other groups"));
+  // The League tab's "My group" is the group of friends too.
+  assert.ok(!league(null, both).html.includes("Only this brand"));
 });

@@ -84,6 +84,9 @@ h3 { font-weight: 700; font-size: 16.5px; }
 .fine { font-size: 13px; margin-top: 10px; }
 .fine.tiny { font-size: 11.5px; }
 [data-note-out]:empty { display: none; }
+/* The Brand tab. */
+.wide-btn { display: block; margin-top: 14px; text-align: center; }
+.brand-more { margin-top: 8px; }
 .muted { color: var(--muted); }
 .link { font-weight: 700; }
 
@@ -446,6 +449,7 @@ h1.under { margin-top: 6px; }
   .ways-in .wallet-row { font-size: 14px; }
   .ways-in .wallet-row + .wallet-row { margin-top: 0; }
   .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .brand-tiles { margin-top: 20px; }
   .boxes { gap: 14px; margin-top: 14px; }
   .box { padding: 16px 18px; }
   .box small, .box span { font-size: 13.5px; }

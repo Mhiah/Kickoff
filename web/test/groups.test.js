@@ -224,3 +224,27 @@ test("the group screen says what to do next: the next match this group plays, an
   assert.doesNotMatch(html, /Make your prediction|See your prediction/);
   assert.match(html, /No matches are open for this group right now\./);
 });
+
+test("a phone that was looking at a brand's group before brands had a tab keeps both kinds, each in its place", async () => {
+  const store = createStore(new FakeStorage());
+  const device = createDevice(store);
+  const groups = createGroups({ store, device, client: null });
+  const me = await device.player();
+  const friends = { code: "SUNDAYB-4821", name: "Sunday Ballers", plays: ["pl"], startedBy: me, members: [{ player: me, name: "mya" }] };
+  const brand = { code: "CUP-0001", name: "Cup", brand: "Cup", plays: ["pl"], startedBy: null, players: 40, members: [{ player: me, name: "mya" }] };
+  const second = { ...brand, code: "CUP-0002", name: "Second Cup", brand: "Second Cup" };
+  // As it was kept before: one list, and the brand was the one being looked at.
+  store.write("kickoff-groups", JSON.stringify({ groups: [friends, brand, second], current: "CUP-0001", wallet: null }));
+  let view = await groups.view();
+  assert.deepEqual([view.group.code, view.brand.code], ["SUNDAYB-4821", "CUP-0001"]);
+  assert.deepEqual([view.friends.map((g) => g.code), view.brands.map((g) => g.code)], [["SUNDAYB-4821"], ["CUP-0001", "CUP-0002"]]);
+  assert.equal(view.name, "mya");
+  // Opening the other brand changes the brand being looked at, and nothing else.
+  groups.choose("CUP-0002");
+  view = await groups.view();
+  assert.deepEqual([view.group.code, view.brand.code], ["SUNDAYB-4821", "CUP-0002"]);
+  // Someone only in a brand has no group of friends, and still has their name.
+  store.write("kickoff-groups", JSON.stringify({ groups: [brand], current: "CUP-0001", wallet: null }));
+  view = await groups.view();
+  assert.deepEqual([view.group, view.brand.code, view.name], [null, "CUP-0001", "mya"]);
+});

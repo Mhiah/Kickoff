@@ -11,7 +11,7 @@ import { createStore, seal } from "../lib/picks.js";
 import { createClient } from "../lib/server.js";
 import { syncPicks } from "../lib/sync.js";
 import { EMPTY, createTable } from "../lib/table.js";
-import { groupScreen, league, recordScreen } from "../screens.js";
+import { brandScreen, groupScreen, league, recordScreen } from "../screens.js";
 import { createOpener, envelopeKeysFrom } from "../../robot/src/envelope.js";
 import { FakeStorage, NOW } from "./helpers.js";
 
@@ -60,18 +60,20 @@ function phone(online) {
   const client = createClient({ device, fetch: online.fetch, now: () => online.clock.now });
   const groups = createGroups({ store, device, client });
   const table = createTable({ store, client });
+  const brandTable = createTable({ store, client, key: "kickoff-table-brand" });
   const matches = createFixtures({ store, client, competitions: COMPETITIONS, sample: { league: SAMPLE_LEAGUE, fixtures: sampleFixtures } });
   const self = {
     groups, table,
     async ctx() {
       const v = await matches.view(online.clock.now);
       const mine = await groups.view();
-      return { now: online.clock.now, ...v, picks: store.all(mine.player), lasting: store.lasting, editing: null, mine, standings: v.real ? table.view(mine.group?.code ?? null) : null };
+      return { now: online.clock.now, ...v, picks: store.all(mine.player), lasting: store.lasting, editing: null, mine, standings: v.real ? table.view(mine.group?.code ?? null) : null, brandStandings: v.real && mine.brand ? brandTable.view(mine.brand.code) : null };
     },
     async carry() {
       await matches.refresh();
       const c = await self.ctx();
       await syncPicks({ store, client, player: c.mine.player, league: c.league, fixtures: c.fixtures, now: c.now, robotKey: online.robotKey ?? null });
+      if (c.mine.brand) await brandTable.refresh(c.mine.brand.code);
       return table.refresh(c.mine.group?.code ?? null);
     },
     async seal(fixture, chosen) {
@@ -79,6 +81,7 @@ function phone(online) {
       await seal({ store, league: c.league, fixture: c.fixtures[fixture.id], competitions: COMPETITIONS, pick: chosen, now: c.now, player: c.mine.player });
     },
     league: async () => league(null, await self.ctx()).html,
+    brand: async () => brandScreen(undefined, await self.ctx()).html,
     record: async () => recordScreen(undefined, await self.ctx()).html,
   };
   return self;
@@ -88,6 +91,11 @@ function phone(online) {
 function rowsOf(html, which) {
   const board = html.match(new RegExp(`data-board-of="${which}"[^>]*>(.*?)</div>\\s*(<div data-board-of|<h2>Played)`, "s"))?.[1] ?? "";
   return [...board.matchAll(/<tr class="(you)?"><td>(\d+)<\/td><td>(?:<span class="starred">)?([^<]+)(?:<button[^>]*data-week-star.*?<\/button><\/span>)?(?:<span class="tag">you<\/span>)?<\/td><td>\d+<\/td><td>\d+<\/td><td class="pts">(\d+)<\/td>/g)].map((m) => `${m[2]} ${m[3]} ${m[4]}${m[1] ? " (you)" : ""}`);
+}
+/** The rows of a brand's leaderboard, on the Brand tab. */
+function brandRows(html) {
+  const board = html.match(/<section data-part-of="table">(.*?)<\/section>/s)?.[1] ?? "";
+  return [...board.matchAll(/<tr class="(you)?"><td>(\d+)<\/td><td>([^<]+)(?:<span class="tag">you<\/span>)?<\/td><td>\d+<\/td><td>\d+<\/td><td class="pts">(\d+)<\/td>/g)].map((m) => `${m[2]} ${m[3]} ${m[4]}${m[1] ? " (you)" : ""}`);
 }
 const tile = (html, label) => html.match(new RegExp(`<small>${label}</small><b>([^<]*)</b><span>([^<]*)</span>`))?.slice(1, 3);
 
@@ -313,7 +321,7 @@ test("a prediction that went to Kickoff before locked copies were sent is sent a
   assert.equal((await online.kickoff.envelopes({ now: KICKOFF, match: online.f.football.id })).length, 1);
 });
 
-test("a group run by a brand: who runs it, the prize, how many play, and a leaderboard instead of a list of names", async () => {
+test("a brand's group lives on the Brand tab: who runs it, the prize, how many play, and its own leaderboard", async () => {
   const online = await kickoffOnline();
   const made = await online.kickoff.createBrandGroup({ now: online.clock.now, name: "World Cup Predictions", brand: "OKX", prize: "100 USDT for 1st place", plays: ["pl", "nba"] });
   // Twenty-four fans join, then mya, one after another.
@@ -328,35 +336,58 @@ test("a group run by a brand: who runs it, the prize, how many play, and a leade
   await mya.groups.join({ code: made.code, playerName: "mya" });
   await mya.carry();
 
-  const group = groupScreen(undefined, await mya.ctx()).html;
-  assert.match(group, /<p class="sub">Run by OKX\. 25 players\.<\/p>/);
+  const group = await mya.brand();
+  assert.match(group, /<p class="sub">Run by OKX\.<\/p>/);
+  assert.match(group, /<small>Players<\/small><b>25<\/b>/);
   assert.match(group, /<p class="sub prize"><b>Prize:<\/b> 100 USDT for 1st place<\/p>/);
-  assert.match(group, /Anyone with this code can join\./);
-  // Nothing is said about who chose the competitions: the screen stays short.
-  assert.ok(!/chose these/.test(group));
+  // The code is there to copy. Nothing invites a friend or reminds a group.
+  assert.match(group, new RegExp(`<b>${made.code}</b></div><button type="button" class="btn small go" data-copy="${made.code}">Copy</button>`));
+  assert.ok(!/Invite a friend|Remind my group|chose these/.test(group));
   assert.ok(!group.includes('role="switch"'), "nobody in it can change what it plays");
   // Only her own row is listed, with the wallet link. Nobody else's name is on the screen.
   assert.match(group, /<h2>You<\/h2>/);
   assert.match(group, /mya<span class="tag">you<\/span>/);
   assert.match(group, /data-link-wallet/);
-  assert.ok(!group.includes("Fan 1") && !group.includes("started this group"));
-  assert.match(group, /This group is too big to list\./);
+  assert.ok(!group.includes("started this group"));
 
-  // The group's leaderboard: the top twenty, then her own row, 25th.
-  const html = await mya.league();
-  const rows = rowsOf(html, "group");
+  // The brand's leaderboard is on the Brand tab: the top twenty, then her own row, 25th.
+  const rows = brandRows(group);
   assert.equal(rows.length, 21);
   assert.deepEqual([rows[0], rows[19], rows[20]], ["1 Fan 1 0", "20 Fan 20 0", "25 mya 0 (you)"]);
-  assert.match(html, /<tr class="gap">/);
+  assert.match(group, /<tr class="gap">/);
+  assert.match(group, /<small>Your place<\/small><b>25th<\/b><span>of 25 players<\/span>/);
+
+  // None of it is on the League tab or the Group tab: she is in no group of friends.
+  const html = await mya.league();
+  assert.deepEqual(rowsOf(html, "group"), []);
+  assert.match(html, /You are not in a group yet\./);
+  assert.ok(!html.includes("Invite a friend"));
+  const tab = groupScreen(undefined, await mya.ctx()).html;
+  assert.ok(!tab.includes("OKX") && !tab.includes("Prize:"));
+  assert.match(tab, /Start a group/);
 
   // A group with no prize line shows none.
   const plain = await online.kickoff.createBrandGroup({ now: online.clock.now, name: "Derby Day", brand: "Blokyz" });
   await mya.groups.join({ code: plain.code, playerName: "mya" });
   await mya.carry();
-  const second = groupScreen(undefined, await mya.ctx()).html;
-  assert.match(second, /Run by Blokyz\. 1 player\./);
-  assert.ok(!second.includes("Prize:"));
-  assert.match(second, /World Cup Predictions<\/div><div class="sub">Run by OKX · 25 players<\/div>/, "her other group says who runs it too");
+  const second = await mya.brand();
+  assert.match(second, /<p class="sub">Run by Blokyz\.<\/p>/);
+  assert.ok(!second.includes("Prize:</b>"));
+  assert.match(second, /<h2>Your other brands<\/h2>\s*<div class="glass"><div class="row"><div class="grow"><div class="title" style="margin:0">World Cup Predictions<\/div><div class="sub">100 USDT for 1st place<\/div><\/div><button type="button" class="btn small quiet" data-choose="[A-Z]+-\d+">Open<\/button>/, "her other brand is one press away");
+
+  // A group of friends she starts sits beside the brands, on its own tab, with its own leaderboard.
+  await mya.groups.start({ name: "Sunday Ballers", playerName: "mya", plays: ["pl"] });
+  await mya.carry();
+  const view = await mya.groups.view();
+  assert.deepEqual([view.group.name, view.brand.name, view.friends.length, view.brands.length], ["Sunday Ballers", "Derby Day", 1, 2]);
+  assert.deepEqual(rowsOf(await mya.league(), "group"), ["1 mya 0 (you)"]);
+  const friends = groupScreen(undefined, await mya.ctx()).html;
+  assert.match(friends, /Sunday Ballers/);
+  assert.ok(!friends.includes("Your other groups"), "a brand is not one of her other groups");
+  // Opening the other brand changes the Brand tab and leaves the group of friends as it is.
+  mya.groups.choose(made.code);
+  const after = await mya.groups.view();
+  assert.deepEqual([after.group.name, after.brand.name], ["Sunday Ballers", "World Cup Predictions"]);
 });
 
 test("a name somebody already has is refused, in plain words, when starting or joining", async () => {

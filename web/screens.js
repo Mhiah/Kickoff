@@ -15,7 +15,7 @@
 
 import { COMPETITIONS, check, group, match, record, scores, voided, week } from "./data/sample.js";
 import { ON_CHAIN } from "./config.js";
-import { sits } from "./lib/groups.js";
+import { isBrand, sits } from "./lib/groups.js";
 import { HOME_NOTE, MARK, SAMPLE_NOTE, TOGGLE, comp, esc, stamp, titlebar } from "./lib/html.js";
 import { GOAL_GOAL, RESULT, SCORE, decodePick } from "./engine/picks.js";
 import { cardFacts } from "./lib/card.js";
@@ -167,10 +167,11 @@ function playedHtml(limit) {
 
 /**
  * The next match to pick: the one closing soonest that you have not picked, or failing that any
- * still open. `plays` narrows it to the competitions a group plays.
+ * still open. `plays` narrows it to the competitions a group plays, and `before` to the matches
+ * that kick off before a brand's group closes.
  */
-export function nextUp(ctx, plays = null) {
-  const open = inOrder(ctx).filter((id) => !hasClosed(ctx.now, ctx.fixtures[id].kickoff) && (!plays || plays.includes(ctx.fixtures[id].comp)));
+export function nextUp(ctx, plays = null, before = Infinity) {
+  const open = inOrder(ctx).filter((id) => !hasClosed(ctx.now, ctx.fixtures[id].kickoff) && ctx.fixtures[id].kickoff < before && (!plays || plays.includes(ctx.fixtures[id].comp)));
   return open.find((id) => !yourPicks(ctx, id).length) ?? open[0] ?? null;
 }
 
@@ -703,10 +704,8 @@ function checkReal(ctx) {
   else {
     const rows = ctx.standings?.group?.rows ?? [];
     const onKickoff = new Map(rows.map((r) => [r.name, r]));
-    // A group of friends is checked member by member. A brand's group is too big to list, so what
-    // is checked is the top of its leaderboard, and your own row, as Kickoff sent them.
-    const listed = g.brand ? rows.map((r) => ({ name: r.name, players: r.players ?? [], you: r.you })) : g.members;
-    const seats = listed.map((m) => {
+    // A group of friends is checked member by member.
+    const seats = g.members.map((m) => {
       const ids = m.players ?? [m.player];
       return {
         m,
@@ -717,7 +716,7 @@ function checkReal(ctx) {
     });
     const lines = seats.map(({ m, fromChain, here }) => {
       const same = here?.points === fromChain;
-      return `<tr class="${(g.brand ? m.you : sits(m, ctx.mine.player)) ? "you" : ""}"><td></td><td>${esc(m.name)}</td><td>${fromChain}</td><td>${here?.points ?? "–"}</td><td class="pts">${same ? "✓" : '<span class="muted">Not yet</span>'}</td></tr>`;
+      return `<tr class="${sits(m, ctx.mine.player) ? "you" : ""}"><td></td><td>${esc(m.name)}</td><td>${fromChain}</td><td>${here?.points ?? "–"}</td><td class="pts">${same ? "✓" : '<span class="muted">Not yet</span>'}</td></tr>`;
     });
     // The order too. X Layer knows the players whose picks it holds: taken in Kickoff's order,
     // each must have more points than the next, or the same points and have joined no later.
@@ -725,7 +724,27 @@ function checkReal(ctx) {
     const pointsSame = seats.every((x) => x.here?.points === x.fromChain);
     const orderSame = known.every((x, i) => i === 0 || known[i - 1].fromChain > x.fromChain || (known[i - 1].fromChain === x.fromChain && known[i - 1].joined <= x.joined));
     const order = !pointsSame || known.length < 2 ? "" : `<p class="fine muted">${orderSame ? "The order is the same on X Layer. ✓" : "The order on X Layer is different just now."}</p>`;
-    group = `<div class="glass clip" style="margin-top:12px"><table class="table"><thead><tr><th></th><th>Player</th><th>On X Layer</th><th>On Kickoff</th><th>Same</th></tr></thead><tbody>${lines.join("")}</tbody></table></div>${order}${g.brand ? '<p class="fine muted">The top of the group\'s leaderboard, and you.</p>' : ""}`;
+    group = `<div class="glass clip" style="margin-top:12px"><table class="table"><thead><tr><th></th><th>Player</th><th>On X Layer</th><th>On Kickoff</th><th>Same</th></tr></thead><tbody>${lines.join("")}</tbody></table></div>${order}`;
+  }
+  // A brand's leaderboard counts only the brand's own matches: in the competitions it plays, from
+  // when it started until it closes. So its points on X Layer are added up from those matches
+  // alone. What is checked is the top of its leaderboard, and your own row, as Kickoff sent them.
+  const b = ctx.mine.brand ?? null;
+  let brandCheck = "";
+  if (b && chain && locked > 0) {
+    const rows = ctx.brandStandings?.group?.rows ?? [];
+    const compOf = (label) => Object.keys(COMPETITIONS).find((key) => String(label).startsWith(`${COMPETITIONS[key].name}:`)) ?? null;
+    const own = (m) => Boolean(m) && m.kickoff >= (b.startedAt ?? 0) && m.kickoff < b.ends && b.plays.includes(compOf(m.label));
+    // A brand with no end counts everything its players have played.
+    const onChain = (ids) => ids.reduce((sum, id) => sum + (b.ends ? (chain.scored?.[id] ?? []).reduce((s, [match, points]) => s + (own(chain.matches[match]) ? points : 0), 0) : (chain.points[id]?.points ?? 0)), 0);
+    const ready = rows.every((r) => (r.players ?? []).every((id) => !b.ends || chain.scored?.[id]));
+    const lines = rows.map((r) => {
+      const fromChain = onChain(r.players ?? []);
+      return `<tr class="${r.you ? "you" : ""}"><td></td><td>${esc(r.name)}</td><td>${fromChain}</td><td>${r.points}</td><td class="pts">${fromChain === r.points ? "✓" : '<span class="muted">Not yet</span>'}</td></tr>`;
+    });
+    brandCheck = `
+<h2>${esc(b.name)}'s points</h2>
+${rows.length === 0 ? '<p class="small muted" style="margin-top:10px">Nobody has scored in this brand yet.</p>' : !ready ? '<p class="small muted" style="margin-top:10px">Reading X Layer…</p>' : `<div class="glass clip" style="margin-top:12px"><table class="table"><thead><tr><th></th><th>Player</th><th>On X Layer</th><th>On Kickoff</th><th>Same</th></tr></thead><tbody>${lines.join("")}</tbody></table></div><p class="fine muted">The top of the brand's leaderboard, and you. Only the brand's own matches count.</p>`}`;
   }
   // This device's picks whose match X Layer has locked, newest first.
   const mine = chain
@@ -745,6 +764,7 @@ ${mine.length ? `<h2>Your predictions on X Layer</h2>
 
 <h2>Your group's points</h2>
 ${group}
+${brandCheck}
 ${read}
 
 <h2>Kickoff on X Layer</h2>
@@ -800,22 +820,37 @@ function choice({ name, label, options }) {
 }
 
 /**
- * Start a group: for friends, or for a brand. Choosing Brand shows what a brand's group needs:
- * who runs it, the prize, how many winners share it, what it is paid in, and its last day.
+ * Start a group. `kind` is "friends", on the Group tab, or "brand", on the Brand tab. A brand's
+ * group needs the brand's name, the prize, how many winners share it, what it is paid in, and
+ * when its leaderboard closes.
  */
-function startForm(mine, now) {
+function startForm(mine, now, kind = "friends") {
+  const yourName = field({ label: "Your name", name: "playerName", value: mine.name, max: 24, hint: "What everyone sees on the leaderboard." });
+  const ticks = Object.keys(COMPETITIONS).map((key) => `<label class="tick"><input type="checkbox" name="plays" value="${key}" checked>${comp(key)}<span class="muted">${SPORT_WORDS[COMPETITIONS[key].sport]}</span></label>`).join("");
+  if (kind !== "brand") return `<form class="glass form" data-form="start" data-kind="friends" novalidate>
+  <h2>Start a group</h2>
+  <input type="hidden" name="kind" value="friends">
+  <p class="sub">You get a code to share. Anyone with the code can join.</p>
+  ${field({ label: "Group name", name: "name", max: 40 })}
+  ${yourName}
+  <fieldset class="plays">
+    <legend>What this group plays</legend>
+    ${ticks}
+    <span class="hint">You can change this later.</span>
+  </fieldset>
+  <button class="btn go" type="submit">Start group</button>
+  <p class="say-so" data-form-out role="status"></p>
+</form>`;
   // The last day is asked for as day, month, year, and starts on today.
   const today = new Date(now * 1000);
   const pick = (name, label, options, chosen) => `<select name="${name}" aria-label="${label}">${options.map(([value, words]) => `<option value="${value}"${value === chosen ? " selected" : ""}>${words}</option>`).join("")}</select>`;
   const lastDay = `<div class="dmy">${pick("day", "Day", Array.from({ length: 31 }, (_, i) => [i + 1, i + 1]), today.getDate())}${pick("month", "Month", MONTHS.map((m, i) => [i + 1, m]), today.getMonth() + 1)}${pick("year", "Year", [0, 1].map((n) => [today.getFullYear() + n, today.getFullYear() + n]), today.getFullYear())}</div>`;
-  return `<form class="glass form" data-form="start" data-kind="friends" novalidate>
-  <h2>Start a group</h2>
-  ${choice({ name: "kind", label: "Who the group is for", options: [["friends", "Friends"], ["brand", "Brand"]] })}
-  <p class="sub for-friends">You get a code to share. Anyone with the code can join.</p>
-  <p class="sub for-brand">For a brand or a community. Up to 5,000 players, and a prize for the top of the leaderboard.</p>
-  <div class="for-friends">${field({ label: "Group name", name: "name", max: 40 })}</div>
-  <div class="for-brand">${field({ label: "Brand name", name: "brand", max: 40, hint: "The group carries this name." })}</div>
-  ${field({ label: "Your name", name: "playerName", value: mine.name, max: 24, hint: "What everyone sees on the leaderboard." })}
+  return `<form class="glass form" data-form="start" data-kind="brand" novalidate>
+  <h2>Start a brand group</h2>
+  <input type="hidden" name="kind" value="brand">
+  <p class="sub">For a brand or a community. Up to 5,000 players, and a prize for the top of the leaderboard.</p>
+  ${field({ label: "Brand name", name: "brand", max: 40, hint: "The group carries this name." })}
+  ${yourName}
   <div class="for-brand">
     <div class="duo">
       ${field({ label: "Prize", name: "amount", max: 9, extra: 'inputmode="numeric" placeholder="300"' })}
@@ -831,22 +866,22 @@ function startForm(mine, now) {
     <span class="hint">You pay the winners yourself, on X Layer, when the group ends. Kickoff never holds the prize.</span>
   </div>
   <fieldset class="plays">
-    <legend>What this group plays</legend>
-    ${Object.keys(COMPETITIONS).map((key) => `<label class="tick"><input type="checkbox" name="plays" value="${key}" checked>${comp(key)}<span class="muted">${SPORT_WORDS[COMPETITIONS[key].sport]}</span></label>`).join("")}
-    <span class="hint for-friends">You can change this later.</span>
+    <legend>What this brand plays</legend>
+    ${ticks}
   </fieldset>
-  <button class="btn go" type="submit">Start group</button>
+  <button class="btn go" type="submit">Start brand group</button>
   <p class="say-so" data-form-out role="status"></p>
 </form>`;
 }
 
-function joinForm(mine) {
+/** Join with a code. The code says which kind of group it is: a brand's opens on the Brand tab. */
+function joinForm(mine, kind = "friends") {
   return `<form class="glass form" data-form="join" novalidate>
   <h2>Join with a code</h2>
-  <p class="sub">Ask whoever started the group for its code.</p>
+  <p class="sub">${kind === "brand" ? "Ask the brand for its code." : "Ask whoever started the group for its code."}</p>
   ${field({ label: "Invite code", name: "code", max: 12, hint: "It looks like BALLERS-4821.", extra: 'autocapitalize="characters"' })}
   ${field({ label: "Your name", name: "playerName", value: mine.name, max: 24 })}
-  <button class="btn go" type="submit">Join group</button>
+  <button class="btn go" type="submit">${kind === "brand" ? "Join" : "Join group"}</button>
   <p class="say-so" data-form-out role="status"></p>
 </form>`;
 }
@@ -915,7 +950,7 @@ function payLines(g) {
   const rows = g.toPay
     .map((w) => {
       const who = `<div class="row"><div class="grow"><div class="title" style="margin:0">${esc(w.name)}</div><div class="sub">${PLACES[w.place - 1] ?? w.place}${w.what ? ` · ${esc(w.what)}` : ""}</div></div>${w.wallet ? `<button type="button" class="btn small quiet" data-copy="${esc(w.wallet)}">Copy wallet</button>` : ""}</div>`;
-      if (!w.wallet) return `${who}<p class="sub pay-say">Has not linked a wallet yet. Their Group screen asks them to.</p>`;
+      if (!w.wallet) return `${who}<p class="sub pay-say">Has not linked a wallet yet. Their Brand screen asks them to.</p>`;
       if (w.checking) return `${who}<p class="sub pay-say"><b>${esc(shortWallet(w.wallet))}</b></p><p class="sub pay-say">Checking your payment on X Layer. This takes a few minutes.</p>`;
       return `${who}<p class="sub pay-say"><b>${esc(shortWallet(w.wallet))}</b></p>
 <form class="paid" data-form="paid" novalidate>
@@ -987,6 +1022,39 @@ ${titlebar({ heading: "Enter a code" })}
 /** Under the start and join forms: a way in for someone who already plays on another phone. */
 const MOVE_HERE = `<p class="wallet-row"><span class="muted">Playing on another phone?</span> <a class="link" href="#/group/code">Bring my player here</a></p>`;
 
+/** A player's groups of friends, and the brands' groups they are in. */
+const friendsOf = (mine) => mine.friends ?? (mine.groups ?? []).filter((g) => !isBrand(g));
+const brandsOf = (mine) => mine.brands ?? (mine.groups ?? []).filter(isBrand);
+
+/** The competitions a group plays, one to a row. Whoever started a group of friends can switch them. */
+function playsRows(ctx, g, canSwitch) {
+  return Object.keys(COMPETITIONS)
+    .map((key) => {
+      const on = g.plays.includes(key);
+      const control = canSwitch
+        ? `<button type="button" class="switch" role="switch" aria-checked="${on}" aria-label="${esc(COMPETITIONS[key].name)}" data-plays="${key}"><i></i></button>`
+        : `<span class="muted small">${on ? "On" : "Off"}</span>`;
+      // A competition that is out of season has nothing to pick, and says so.
+      const any = Object.values(ctx.fixtures).some((f) => f.comp === key && !hasClosed(ctx.now, f.kickoff));
+      return `<div class="row"><div class="grow">${comp(key, "big")}<div class="sub">${SPORT_WORDS[COMPETITIONS[key].sport]}${any ? "" : " · No matches right now"}</div></div>${control}</div>`;
+    })
+    .join("");
+}
+
+/** The players of a group, one to a row. A wallet is optional: your own row offers the link, and any seat with one says so. */
+function playerRows(mine, members, starter = null) {
+  return members
+    .map((m) => {
+      const me = sits(m, mine.player);
+      const linked = m.linked || (me && Boolean(mine.wallet));
+      const under = [m === starter ? "Started the group" : "", me && mine.wallet ? esc(shortWallet(mine.wallet)) : ""].filter(Boolean).join(" · ");
+      const side = linked ? '<span class="state plain">Wallet linked</span>' : me ? '<button type="button" class="btn small quiet" data-link-wallet>Link a wallet</button>' : "";
+      return `<div class="row"><div class="grow"><div class="title" style="margin:0">${esc(m.name)}${me ? '<span class="tag">you</span>' : ""}</div>${under ? `<div class="sub">${under}</div>` : ""}</div>${side}</div>`;
+    })
+    .join("");
+}
+
+/** The Group tab: a group of friends. A brand's group has a tab of its own (brandScreen). */
 export function groupScreen(arg, ctx) {
   const mine = ctx.mine;
   const g = mine.group;
@@ -1007,65 +1075,35 @@ ${DEVICE_NOTE}`;
     return { html, title: `${heading} on Kickoff`, tab: "group", real: true };
   }
 
-  // A group run by a brand: nobody in it started it, and it is too big to list.
-  const brand = typeof g.brand === "string" ? g.brand : null;
-  const starter = brand ? null : g.members.find((m) => sits(m, g.startedBy));
-  const isStarter = brand ? false : starter ? sits(starter, mine.player) : g.startedBy === mine.player;
-  const count = playersWord(brand ? (g.players ?? g.members.length) : g.members.length);
+  const starter = g.members.find((m) => sits(m, g.startedBy));
+  const isStarter = starter ? sits(starter, mine.player) : g.startedBy === mine.player;
   const nextId = nextUp(ctx, g.plays);
-  // In a group of friends, anyone can copy a reminder to paste into the group's chat.
-  const reminder = brand ? null : reminderFor(ctx, g);
-  // A brand's group that has ended takes nobody new, so its code is no longer offered.
-  const over = Boolean(brand && g.ends && ctx.now >= g.ends);
-  const plays = Object.keys(COMPETITIONS)
-    .map((key) => {
-      const on = g.plays.includes(key);
-      const control = isStarter
-        ? `<button type="button" class="switch" role="switch" aria-checked="${on}" aria-label="${esc(COMPETITIONS[key].name)}" data-plays="${key}"><i></i></button>`
-        : `<span class="muted small">${on ? "On" : "Off"}</span>`;
-      // A competition that is out of season has nothing to pick, and says so.
-      const any = Object.values(ctx.fixtures).some((f) => f.comp === key && !hasClosed(ctx.now, f.kickoff));
-      return `<div class="row"><div class="grow">${comp(key, "big")}<div class="sub">${SPORT_WORDS[COMPETITIONS[key].sport]}${any ? "" : " · No matches right now"}</div></div>${control}</div>`;
-    })
-    .join("");
-  // A wallet is optional. Your own row offers the link, and any seat with one says so.
-  const players = g.members
-    .map((m) => {
-      const me = sits(m, mine.player);
-      const linked = m.linked || (me && Boolean(mine.wallet));
-      const under = [m === starter ? "Started the group" : "", me && mine.wallet ? esc(shortWallet(mine.wallet)) : ""].filter(Boolean).join(" · ");
-      const side = linked ? '<span class="state plain">Wallet linked</span>' : me ? '<button type="button" class="btn small quiet" data-link-wallet>Link a wallet</button>' : "";
-      return `<div class="row"><div class="grow"><div class="title" style="margin:0">${esc(m.name)}${me ? '<span class="tag">you</span>' : ""}</div>${under ? `<div class="sub">${under}</div>` : ""}</div>${side}</div>`;
-    })
-    .join("");
-  const others = mine.groups.filter((other) => other.code !== g.code);
+  // Anyone in the group can copy a reminder to paste into the group's chat.
+  const reminder = reminderFor(ctx, g);
+  const others = friendsOf(mine).filter((other) => other.code !== g.code);
   const switcher = others.length
     ? `<h2>Your other groups</h2>
-<div class="glass">${others.map((o) => `<div class="row"><div class="grow"><div class="title" style="margin:0">${esc(o.name)}</div><div class="sub">${o.brand ? (o.brand === o.name ? "A brand group · " : `Run by ${esc(o.brand)} · `) : ""}${playersWord(o.brand ? (o.players ?? o.members.length) : o.members.length)}</div></div><button type="button" class="btn small quiet" data-choose="${esc(o.code)}">Open</button></div>`).join("")}</div>`
+<div class="glass">${others.map((o) => `<div class="row"><div class="grow"><div class="title" style="margin:0">${esc(o.name)}</div><div class="sub">${playersWord(o.members.length)}</div></div><button type="button" class="btn small quiet" data-choose="${esc(o.code)}">Open</button></div>`).join("")}</div>`
     : "";
   const html = `
 ${titlebar({ heading: esc(g.name) })}
-<p class="sub">${brand && brand === g.name ? `A brand group${g.organiser ? " hosted by you" : ""}.` : `${brand ? `Run by ${esc(brand)}${g.organiser ? ". You started this group" : ""}` : isStarter ? "You started this group" : starter ? `${esc(starter.name)} started this group` : "Your group"}. ${count}.`}</p>
-${brand && g.prize ? `<p class="sub prize"><b>Prize:</b> ${esc(prizeWords(g.prize))}</p>` : ""}
-${brand ? prizeLines(g, ctx) : ""}
-${brand ? payLines(g) : ""}
+<p class="sub">${isStarter ? "You started this group" : starter ? `${esc(starter.name)} started this group` : "Your group"}. ${playersWord(g.members.length)}.</p>
 ${mine.offline ? OFFLINE_NOTE : ""}
 
 ${nextId ? `${nextCard(ctx, nextId)}
 ${reminder ? `<div class="remind"><a class="link" href="#/league">See every match</a><button type="button" class="btn small quiet" data-copy="${esc(reminder)}" data-then="Reminder copied. Paste it in your group chat.">Remind my group</button></div>
 <p class="say-so muted" data-copy-out role="status"></p>` : `<p class="say-so"><a class="link" href="#/league">See every match</a></p>`}` : `<div class="note" style="margin-top:14px">No matches are open for this group right now. New ones arrive by themselves.</div>`}
 
-${over ? "" : `<div class="glass invite"><div><small class="muted">Invite code</small><b>${esc(g.code)}</b></div><button type="button" class="btn small go" data-copy="${esc(g.code)}">Copy</button></div>
-<p class="sub">${brand ? 'Anyone with this code can join. They choose "Join with a code" on Kickoff.' : 'Send this code to your friends. They choose "Join with a code" on Kickoff.'}</p>`}
+<div class="glass invite"><div><small class="muted">Invite code</small><b>${esc(g.code)}</b></div><button type="button" class="btn small go" data-copy="${esc(g.code)}">Copy</button></div>
+<p class="sub">Send this code to your friends. They choose "Join with a code" on Kickoff.</p>
 
 <h2>What this group plays</h2>
-<div class="glass">${plays}</div>
-<p class="say-so muted" data-note-out role="status">${isStarter || brand ? "" : `Only ${starter ? esc(starter.name) : "whoever started the group"} can change this.`}</p>
+<div class="glass">${playsRows(ctx, g, isStarter)}</div>
+<p class="say-so muted" data-note-out role="status">${isStarter ? "" : `Only ${starter ? esc(starter.name) : "whoever started the group"} can change this.`}</p>
 <p class="fine muted tiny">Fixtures and results come in by themselves from live sports data.</p>
 
-<h2>${brand ? "You" : "Players"}</h2>
-<div class="glass">${players}</div>
-${brand ? '<p class="fine muted">This group is too big to list. Its leaderboard is on the <a href="#/league">League</a> tab.</p>' : ""}
+<h2>Players</h2>
+<div class="glass">${playerRows(mine, g.members, starter)}</div>
 <p class="say-so muted" data-wallet-out role="status"></p>
 ${switcher}
 
@@ -1073,9 +1111,97 @@ ${switcher}
   return { html, title: `${g.name} on Kickoff`, tab: "group", real: true };
 }
 
+/**
+ * The Brand tab: a brand's group, on its own. It has its own leaderboard, which counts only the
+ * brand's own matches, its own list of matches, its prize, and a code to copy. Nothing here invites
+ * a friend or reminds a group: the code is the only way in.
+ *   ctx.brandStandings   what Kickoff's server worked out for this brand: `group` is its leaderboard
+ */
+export function brandScreen(arg, ctx) {
+  const mine = ctx.mine;
+  const b = mine.brand ?? null;
+
+  if (!b || arg === "start" || arg === "join") {
+    const starting = arg === "start";
+    const heading = starting ? "Start a brand group" : arg === "join" ? "Join a brand" : "Brand";
+    const html = `
+${titlebar({ heading })}
+<p class="sub">${b ? `<a href="#/brand">Back to ${esc(b.name)}</a>` : starting ? 'Have a code already? <a href="#/brand/join">Join with a code</a>.' : arg === "join" ? 'Running a brand? <a href="#/brand/start">Start a brand group</a>.' : "A brand's group has its own leaderboard and a prize. Join one with its code, or start one."}</p>
+${mine.offline ? OFFLINE_NOTE : ""}
+${starting ? startForm(mine, ctx.now, "brand") : joinForm(mine, "brand")}
+${b || arg ? "" : '<a class="btn quiet wide-btn" href="#/brand/start">Start a brand group</a>'}
+${mine.group || b ? "" : DEVICE_NOTE}`;
+    return { html, title: `${heading} on Kickoff`, tab: "brand", real: true };
+  }
+
+  const board = ctx.brandStandings?.group ?? { players: b.players ?? b.members.length, rows: [] };
+  const you = board.rows.find((row) => row.you) ?? null;
+  const count = b.players ?? board.players ?? b.members.length;
+  // A brand's group that has ended takes nobody new, so its code is no longer offered.
+  const over = Boolean(b.ends && ctx.now >= b.ends);
+  // The brand's own matches: in the competitions it plays, from when it started until it closes.
+  const until = b.ends ?? Infinity;
+  const ids = inOrder(ctx).filter((id) => b.plays.includes(ctx.fixtures[id].comp) && ctx.fixtures[id].kickoff < until && ctx.fixtures[id].kickoff >= (b.startedAt ?? 0));
+  const nextId = over ? null : nextUp(ctx, b.plays, until);
+  const next = nextId ? ctx.fixtures[nextId] : null;
+  const part = ctx.looking?.part === "table" ? "table" : "matches";
+  const others = brandsOf(mine).filter((other) => other.code !== b.code);
+  const switcher = others.length
+    ? `<h2>Your other brands</h2>
+<div class="glass">${others.map((o) => `<div class="row"><div class="grow"><div class="title" style="margin:0">${esc(o.name)}</div><div class="sub">${o.prize ? esc(prizeWords(o.prize)) : playersWord(o.players ?? o.members.length)}</div></div><button type="button" class="btn small quiet" data-choose="${esc(o.code)}">Open</button></div>`).join("")}</div>`
+    : "";
+  const people = playersWord(count);
+  const html = `
+${titlebar({ heading: esc(b.name), actions: next ? `<a class="btn small go" href="#/pick/${nextId}">Make a prediction</a>` : "" })}
+<p class="sub">${b.brand === b.name ? `A brand group${b.organiser ? " hosted by you" : ""}.` : `Run by ${esc(b.brand)}${b.organiser ? ". You started this group" : ""}.`}</p>
+${b.prize ? `<p class="sub prize"><b>Prize:</b> ${esc(prizeWords(b.prize))}</p>` : ""}
+${prizeLines(b, ctx)}
+${payLines(b)}
+${mine.offline ? OFFLINE_NOTE : ""}
+
+<div class="tiles brand-tiles">
+  <div class="glass tile"><small>Your place</small><b>${you ? ordinal(you.place) : "–"}</b><span>of ${people}</span></div>
+  <div class="glass tile"><small>Your points</small><b>${you ? you.points : 0}</b><span>${you ? `${you.threes} for 3 points, ${you.ones} for 1` : "from this brand's matches"}</span></div>
+  <div class="glass tile"><small>Players</small><b>${count}</b><span>in this brand</span></div>
+  <div class="glass tile"><small>Next to close</small><b>${next ? esc(howLong(ctx.now, closesAt(next.kickoff))) : "Nothing open"}</b><span>${next ? teams(next) : over ? "this brand has closed" : "new matches arrive each week"}</span></div>
+</div>
+
+${next ? `<div class="phone-only">${nextCard(ctx, nextId)}</div>` : ""}
+
+<div class="chips parts phone-only" role="group" aria-label="What to show"><button type="button" data-part="matches" aria-pressed="${part === "matches"}">Matches</button><button type="button" data-part="table" aria-pressed="${part === "table"}">Leaderboard</button></div>
+
+<div class="cols" data-show="${part}">
+  <section data-part-of="matches">${weekHtml({ ...ctx, fixtures: Object.fromEntries(ids.flatMap((id) => groupOf(ctx, id)).map((id) => [id, ctx.fixtures[id]])) })}</section>
+  <section data-part-of="table">
+    <h2>Leaderboard</h2>
+    <p class="fine muted" style="margin-top:6px">${people}. Only this brand's matches count here.</p>
+    ${boardHtml(board, "Nobody has scored in this brand yet.")}
+  </section>
+</div>
+
+<div class="pair brand-more">
+  <section>
+    ${over ? "" : `<h2>Invite code</h2>
+<div class="glass invite"><div><b>${esc(b.code)}</b></div><button type="button" class="btn small go" data-copy="${esc(b.code)}">Copy</button></div>`}
+    <h2>You</h2>
+    <div class="glass">${playerRows(mine, b.members)}</div>
+    ${mine.wallet ? "" : '<p class="fine muted">Link your OKX wallet, so a prize can be paid to it on X Layer.</p>'}
+    <p class="say-so muted" data-wallet-out role="status"></p>
+  </section>
+  <section>
+    <h2>What this brand plays</h2>
+    <div class="glass">${playsRows(ctx, b, false)}</div>
+    ${switcher}
+  </section>
+</div>
+
+<div class="more"><a href="#/brand/start">Start a brand group</a><a href="#/brand/join">Join another brand</a></div>`;
+  return { html, title: `${b.name} on Kickoff`, tab: "brand", wide: true, real: true };
+}
+
 /** The frame around every screen: the side menu, the top bar, and the bottom menu. */
 export function frame() {
-  const items = [["league", "League"], ["record", "My record"], ["check", "Check"], ["group", "Group"]];
+  const items = [["league", "League"], ["record", "My record"], ["check", "Check"], ["group", "Group"], ["brand", "Brand"]];
   const links = items.map(([key, label]) => `<a href="#/${key}" data-tab="${key}">${label}</a>`).join("");
   return `
 <aside class="side">

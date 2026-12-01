@@ -7,7 +7,7 @@ import { createDevice } from "./lib/device.js";
 import { createChain } from "./lib/chain.js";
 import { createFixtures } from "./lib/fixtures.js";
 import { saveCard } from "./lib/card.js";
-import { createGroups } from "./lib/groups.js";
+import { createGroups, isBrand } from "./lib/groups.js";
 import { brandFrom, shareWords } from "./lib/prize.js";
 import { finishMove, isShared, showCode, startMove } from "./lib/move.js";
 import { onOpening } from "./lib/moved.js";
@@ -17,9 +17,9 @@ import { syncPicks } from "./lib/sync.js";
 import { createTable } from "./lib/table.js";
 import { hasClosed } from "./lib/time.js";
 import { createWallet } from "./lib/wallet.js";
-import { cardOf, checkScreen, frame, groupScreen, home, league, matchScreen, pick, recordScreen } from "./screens.js";
+import { brandScreen, cardOf, checkScreen, frame, groupScreen, home, league, matchScreen, pick, recordScreen } from "./screens.js";
 
-const routes = { "": home, league, pick, match: matchScreen, record: recordScreen, check: checkScreen, group: groupScreen };
+const routes = { "": home, league, pick, match: matchScreen, record: recordScreen, check: checkScreen, group: groupScreen, brand: brandScreen };
 
 let storage = null;
 try {
@@ -58,6 +58,8 @@ if (opening === "gone") await new Promise(() => {});
 // A one-time code this phone is showing, to carry its player to another phone: { code, until, left }.
 let moving = null;
 const table = createTable({ store, client });
+// A brand's own leaderboard, kept apart from a group of friends', for the Brand tab.
+const brandTable = createTable({ store, client, key: "kickoff-table-brand" });
 const chain = createChain({ store });
 // What the player last chose on the League screen, kept while the screen is drawn again.
 const looking = { part: "matches", board: "everyone", week: false };
@@ -76,11 +78,11 @@ const stage = (ctx) => Object.entries(ctx.fixtures).map(([id, f]) => `${id}:${ha
 async function context() {
   const now = Math.floor(Date.now() / 1000);
   const mine = await groups.view();
-  const { real, league, fixtures, matchIds } = await matches.view(now, { member: Boolean(mine.group) });
+  const { real, league, fixtures, matchIds } = await matches.view(now, { member: Boolean(mine.group || mine.brand) });
   // Where this copy of Kickoff is open, for the reminder a player copies to their group.
   const site = `${location.origin}${location.pathname.replace(/index\.html$/, "")}`;
   if (moving && moving.until <= now) moving = null;
-  return { now, site, moving: moving ? { ...moving, code: showCode(moving.code) } : null, real, league, fixtures, matchIds, picks: store.all(mine.player), lasting: store.lasting, editing, mine, standings: real ? table.view(mine.group?.code ?? null) : null, chain: real ? chain.view(league) : null, chainUnreachable: chain.unreachable, looking };
+  return { now, site, moving: moving ? { ...moving, code: showCode(moving.code) } : null, real, league, fixtures, matchIds, picks: store.all(mine.player), lasting: store.lasting, editing, mine, standings: real ? table.view(mine.group?.code ?? null) : null, brandStandings: real && mine.brand ? brandTable.view(mine.brand.code) : null, chain: real ? chain.view(league) : null, chainUnreachable: chain.unreachable, looking };
 }
 
 /** Which form this is: its kind, and the hidden boxes that say what it is for. */
@@ -152,10 +154,13 @@ async function draw({ keepPlace = false, keepTyped = false } = {}) {
   // The frame's own words: which group this is, and who is playing.
   const where = document.querySelector("[data-where]");
   // With real matches on the list, someone in no group is offered a solo prediction, not a sample.
-  where.textContent = ctx.mine.group?.name ?? (screen.public ? (ctx.real ? "Solo prediction" : "See a sample group") : "Start a group");
-  where.setAttribute("href", ctx.mine.group || !screen.public ? "#/group" : "#/league");
+  // On the Brand tab that is the brand. Anywhere else it is the group of friends, or the brand for
+  // someone who is only in a brand.
+  const shown = screen.tab === "brand" ? (ctx.mine.brand ?? ctx.mine.group) : (ctx.mine.group ?? ctx.mine.brand);
+  where.textContent = shown?.name ?? (screen.public ? (ctx.real ? "Solo prediction" : "See a sample group") : "Start a group");
+  where.setAttribute("href", shown ? (shown === ctx.mine.brand ? "#/brand" : "#/group") : screen.public ? "#/league" : "#/group");
   const me = document.querySelector("[data-me]");
-  me.hidden = !ctx.mine.group;
+  me.hidden = !shown;
   me.querySelector("[data-me-name]").textContent = ctx.mine.name;
   if (!keepPlace) window.scrollTo(0, 0);
 }
@@ -430,13 +435,16 @@ document.addEventListener("submit", async (event) => {
       return;
     }
     if (form.dataset.form === "join" && !String(typed.code ?? "").trim()) throw new Error("Type the group's code.");
+    let made;
     if (form.dataset.form === "start") {
       const brand = typed.kind === "brand" ? brandFrom(typed, Math.floor(Date.now() / 1000)) : null;
       // A brand's group carries the brand's name: it has no other name of its own.
-      await groups.start({ name: brand ? brand.name : typed.name, playerName: typed.playerName, plays: new FormData(form).getAll("plays"), brand });
-    } else await groups.join({ code: typed.code, playerName: typed.playerName });
-    if (location.hash === "#/group") await draw();
-    else location.hash = "#/group";
+      made = await groups.start({ name: brand ? brand.name : typed.name, playerName: typed.playerName, plays: new FormData(form).getAll("plays"), brand });
+    } else made = await groups.join({ code: typed.code, playerName: typed.playerName });
+    // A brand's group opens on the Brand tab, a group of friends on the Group tab, whichever form it came from.
+    const home = isBrand(made) ? "#/brand" : "#/group";
+    if (location.hash === home) await draw();
+    else location.hash = home;
     carry();
   } catch (error) {
     out.textContent = error.unreachable ? "Kickoff could not be reached. Try again when you are online." : error.message;
@@ -462,6 +470,8 @@ let matchesAskedAt = 0;
 let tableAskedAt = 0;
 let chainAskedAt = 0;
 let tableFor; // the group the tables were last asked for. Not set yet, so the first round asks.
+let brandTableAskedAt = 0;
+let brandTableFor; // the brand its leaderboard was last asked for
 async function carry() {
   if (carrying) return;
   carrying = true;
@@ -479,18 +489,26 @@ async function carry() {
     // is open. Not more often: every look costs the server work.
     const showsTables = /^#\/(league|record)?$/.test(location.hash || "#/league");
     const group = ctx.mine.group?.code ?? null;
-    if (ctx.real && !document.hidden && (changed || tableFor !== group || (showsTables && Date.now() - tableAskedAt >= 5 * 60_000))) {
+    const stirred = changed;
+    if (ctx.real && !document.hidden && (stirred || tableFor !== group || (showsTables && Date.now() - tableAskedAt >= 5 * 60_000))) {
       tableAskedAt = Date.now();
       tableFor = group;
       changed = (await table.refresh(group)) || changed;
     }
+    // A brand's own leaderboard, by the same rule: asked for when something changed, when what is
+    // kept is for another brand, and otherwise at most every five minutes while the Brand tab is open.
+    const brand = ctx.mine.brand?.code ?? null;
+    if (ctx.real && !document.hidden && brand && (stirred || brandTableFor !== brand || (location.hash === "#/brand" && Date.now() - brandTableAskedAt >= 5 * 60_000))) {
+      brandTableAskedAt = Date.now();
+      brandTableFor = brand;
+      changed = (await brandTable.refresh(brand)) || changed;
+    }
     // X Layer is read by this browser when a screen that shows it is open, at most every two minutes.
     if (ctx.real && !document.hidden && /^#\/(record|check)/.test(location.hash) && Date.now() - chainAskedAt >= 2 * 60_000) {
       chainAskedAt = Date.now();
-      // A group of friends lists its members. A brand's group is too big to: the ids to look up
-      // are the ones on the top of its leaderboard.
-      const g = ctx.mine.group;
-      const players = g?.brand ? (ctx.standings?.group?.rows ?? []).flatMap((r) => r.players ?? []) : (g?.members ?? []).flatMap((m) => m.players ?? [m.player]);
+      // The Check tab checks a group of friends member by member, and a brand by the top of its
+      // leaderboard and your own row: those rows carry the ids to look up.
+      const players = [...(ctx.mine.group?.members ?? []).flatMap((m) => m.players ?? [m.player]), ...(ctx.brandStandings?.group?.rows ?? []).flatMap((r) => r.players ?? [])];
       const was = chain.unreachable;
       changed = (await chain.refresh({ league: ctx.league, players: [...new Set([ctx.mine.player, ...players])] })) || chain.unreachable !== was || changed;
     }
@@ -510,7 +528,7 @@ async function carry() {
 window.addEventListener("hashchange", () => {
   editing = null;
   draw();
-  if (location.hash.startsWith("#/group")) catchUp();
+  if (location.hash.startsWith("#/group") || location.hash.startsWith("#/brand")) catchUp();
   carry();
 });
 window.addEventListener("online", () => {

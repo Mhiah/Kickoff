@@ -129,9 +129,9 @@ Brands pay to run sponsored groups with prizes, and private groups pay for extra
 Kickoff is a prediction game and it is free to play. Players predict, and play for the
 leaderboard. Nobody puts money on a match.
 
-**Built:** groups run by brands. "Start a group" asks whether the group is for friends or for a
-brand. Choosing Brand asks for the brand's name, the prize, how many winners share it, whether it
-is paid in USDT or USDC, and the group's last day. The group's leaderboard counts only its own matches, and
+**Built:** groups run by brands, on a tab of their own. The Brand tab starts one: it asks for the
+brand's name, which the group carries, the prize, how many winners share it, whether it
+is paid in USDT or USDC, and the day and time its leaderboard closes. The group's leaderboard counts only its own matches, and
 when it ends its top players are the winners, as many as the prize is shared between. The prize is
 split equally, and only a player who scored can win.
 
@@ -284,7 +284,7 @@ through are an ordinary website, and the fixtures come from ordinary sports data
 | The first three scoring circuits | Every possible case, four separate ways: Kickoff's own evaluator, TapeOut's official reference evaluator, the real TapeOut contracts, and the JavaScript reader the website uses | 65,728 cases, 0 wrong ([details](docs/CHECK-RESULTS.md)) |
 | The TapeOut parts | Five rehearsals and a fees report on a private copy of X Layer, against the real contracts: publishing circuits, an account and its mailbox, the on-chain site, and two whole seasons | All passed ([details](docs/REHEARSAL-RESULTS.md)) |
 | The prediction engine | 167 tests. Twenty-six try to cheat, and eight have an X Layer node lie about what is on chain, three of them in ways only a second node can catch | All pass; every cheat and every lie is refused ([details](engine/README.md)) |
-| The website | 138 checks, many of them run against the real server's code, and clicked through in a browser in both light and dark | All pass ([details](web/README.md)) |
+| The website | 142 checks, many of them run against the real server's code, and clicked through in a browser in both light and dark | All pass ([details](web/README.md)) |
 | The fixtures feed | 24 tests against saved examples, and one live run against the real feeds | All pass; the live run fetched 82 real matches ([details](feed/README.md)) |
 | The server | 131 tests. They take a name somebody has, link a wallet that did not sign, send predictions in someone else's name, play old requests back, open a different prediction from the one sealed, and use the robot's addresses without its key. They also check that a match gives points only once it was locked on X Layer, that the server signs for every sealed prediction it takes, and that a one-time code for moving phones works once, runs out, and cannot be guessed at | All pass; every one is refused ([details](server/README.md)) |
 | The robot | 104 tests, run against the server's own code: new matches, results, postponements, moved matches, a failing feed, where each key is sent, being on time for every lock, never writing twice, refusing a bundle that does not add up, a hundred players on one match, a lock it slept through, its notes when it needs a person, putting the website on X Layer, and going live without paying for anything twice | All pass ([details](robot/README.md)) |
@@ -500,17 +500,22 @@ were refused.
 
 ### 6. The website
 
-Seven screens, in light and dark, for a phone and a computer: home, the league, making a prediction, a
-match, a player's record, a proof screen called "Check it yourself", and the group. More in
+Eight screens, in light and dark, for a phone and a computer: home, the league, making a prediction, a
+match, a player's record, a proof screen called "Check it yourself", the group, and the brand. More in
 [web/README.md](web/README.md).
 
 - **Home:** three ways in, as three boxes. "Solo prediction" comes first, then "Join with a code"
   and "Start a group".
-- **League:** this week's real matches, and two leaderboards: everyone who plays, and your group.
+- **League:** this week's real matches, and two leaderboards: everyone who plays, and your group of friends.
 - **My record:** your points, how many predictions you have made and won, and every prediction with its stage.
-- **Check:** read from X Layer by your own browser, not from Kickoff.
-- **Group:** the invite code, who is in, the next match to predict, and an optional wallet link. A
-  group run by a brand says who runs it and what the prize is, and is too big to list by name.
+- **Check:** read from X Layer by your own browser, not from Kickoff. It checks your group of
+  friends, and the top of your brand's leaderboard by the brand's own matches.
+- **Group:** a group of friends: the invite code, who is in, the next match to predict, and an
+  optional wallet link.
+- **Brand:** a brand's group, kept apart from everything else. Its own leaderboard, which starts
+  from zero and counts only the brand's matches; its own list of matches; the prize, when it
+  closes, and the winners; and a code to copy, which is the only way in. A player can be in a
+  group of friends and a brand at once, and one prediction counts in both.
 
 **State: live, with real matches and real numbers.** A copy of Kickoff that has never had a real
 match on its list shows made-up matches to a visitor in no group, and says so at their foot. Once
@@ -577,7 +582,7 @@ PUBLISH SITE, and a check that reads every file back).
   WNBA shows no games until its next season.
 - **A brand's group has been tested with 300 players, not 5,000.** The free database plan Kickoff
   runs on would not carry thousands playing at once.
-- **The Check tab checks your group.** The leaderboard of everyone can be rebuilt with one command,
+- **The Check tab checks your group and your brand.** The leaderboard of everyone can be rebuilt with one command,
   but the website does not check it for you.
 - **Kickoff's circuits sit on someone else's processor.** They cannot be changed or removed, but
   adding a new one depends on that processor.
