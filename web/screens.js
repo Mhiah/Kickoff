@@ -21,7 +21,7 @@ import { GOAL_GOAL, RESULT, SCORE, decodePick } from "./engine/picks.js";
 import { cardFacts } from "./lib/card.js";
 import { BAND_KEYS, MARKETS, bandWords, pickWords, pointsFor } from "./lib/picks.js";
 import { standing } from "./lib/sync.js";
-import { CLOSING_TIMES, PAID_IN } from "./lib/prize.js";
+import { CLOSING_TIMES, MONTHS, PAID_IN } from "./lib/prize.js";
 import { ordinal, placeName, standings } from "./lib/standings.js";
 import { EMPTY } from "./lib/table.js";
 import { clock, clock12, closesAt, dayLabel, hasClosed, howLong, todayLabel } from "./lib/time.js";
@@ -803,7 +803,11 @@ function choice({ name, label, options }) {
  * Start a group: for friends, or for a brand. Choosing Brand shows what a brand's group needs:
  * who runs it, the prize, how many winners share it, what it is paid in, and its last day.
  */
-function startForm(mine) {
+function startForm(mine, now) {
+  // The last day is asked for as day, month, year, and starts on today.
+  const today = new Date(now * 1000);
+  const pick = (name, label, options, chosen) => `<select name="${name}" aria-label="${label}">${options.map(([value, words]) => `<option value="${value}"${value === chosen ? " selected" : ""}>${words}</option>`).join("")}</select>`;
+  const lastDay = `<div class="dmy">${pick("day", "Day", Array.from({ length: 31 }, (_, i) => [i + 1, i + 1]), today.getDate())}${pick("month", "Month", MONTHS.map((m, i) => [i + 1, m]), today.getMonth() + 1)}${pick("year", "Year", [0, 1].map((n) => [today.getFullYear() + n, today.getFullYear() + n]), today.getFullYear())}</div>`;
   return `<form class="glass form" data-form="start" data-kind="friends" novalidate>
   <h2>Start a group</h2>
   ${choice({ name: "kind", label: "Who the group is for", options: [["friends", "Friends"], ["brand", "Brand"]] })}
@@ -819,8 +823,8 @@ function startForm(mine) {
     </div>
     <span class="hint" data-share></span>
     <div class="lab">Paid in${choice({ name: "token", label: "What the prize is paid in", options: PAID_IN.map((t) => [t, t]) })}</div>
-    <div class="duo days">
-      <label>Last day<input type="date" name="lastDay"></label>
+    <div class="lab">Last day${lastDay}</div>
+    <div class="duo">
       <label>Time<select name="lastTime">${CLOSING_TIMES.map(([value, words]) => `<option value="${value}"${value === "23:59" ? " selected" : ""}>${words}</option>`).join("")}</select></label>
     </div>
     <span class="hint">The leaderboard closes then.</span>
@@ -990,7 +994,7 @@ export function groupScreen(arg, ctx) {
   if (arg === "code") return codeScreen(ctx);
 
   if (!g || arg === "start" || arg === "join") {
-    const forms = arg === "start" ? startForm(mine) : arg === "join" ? joinForm(mine) : `<div class="pair">${startForm(mine)}${joinForm(mine)}</div>`;
+    const forms = arg === "start" ? startForm(mine, ctx.now) : arg === "join" ? joinForm(mine) : `<div class="pair">${startForm(mine, ctx.now)}${joinForm(mine)}</div>`;
     const heading = arg === "start" ? "Start a group" : arg === "join" ? "Join a group" : "Your group";
     const html = `
 ${titlebar({ heading })}

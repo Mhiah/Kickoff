@@ -36,6 +36,17 @@ test("a brand chooses the time its group closes, in am and pm", () => {
   assert.equal(clock12(Math.floor(new Date(2026, 11, 6, 12, 0).getTime() / 1000)), "12 pm");
 });
 
+test("the last day is given as day, month, year, and means the same on every device", () => {
+  const boxes = { brand: "OKX", amount: "300", winners: "3", token: "USDT", lastTime: "08:00" };
+  const at = (day, month, year) => brandFrom({ ...boxes, day, month, year }, NOW).ends;
+  // 3 December is 3 December, never 12 March.
+  assert.equal(at("3", "12", "2026"), Math.floor(new Date(2026, 11, 3, 8, 0).getTime() / 1000));
+  assert.equal(at("12", "3", "2027"), Math.floor(new Date(2027, 2, 12, 8, 0).getTime() / 1000));
+  assert.throws(() => at("31", "11", "2026"), /That day does not exist\. Choose another\./);
+  assert.throws(() => at("", "12", "2026"), /Choose the group's last day\./);
+  assert.throws(() => at("26", "11", "2026"), /The last day has to be today or later\./);
+});
+
 test("a slip in the form is said in plain words, before anything is sent", () => {
   const says = (change, words) => assert.throws(() => brandFrom({ ...good, ...change }, NOW), words, JSON.stringify(change));
   says({ brand: "  " }, /Type the brand's name\./);
