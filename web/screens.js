@@ -154,7 +154,7 @@ export function tableHtml() {
   const shared = you.sharedWith.length
     ? `<p class="small muted" style="margin-top:8px">${esc(group.you)} and ${esc(you.sharedWith.join(" and "))} are level on everything, so they share ${placeName(you.position)} place.</p>`
     : "";
-  return `<div class="glass clip"><table class="table"><thead><tr><th><span hidden>Place</span></th><th>Player</th><th>3-pt<span class="long"> predictions</span></th><th>1-pt<span class="long"> predictions</span></th><th>Points</th></tr></thead><tbody>${rows}</tbody></table></div>${shared}`;
+  return `<div class="glass clip"><table class="table board"><thead><tr><th><span hidden>Place</span></th><th>Player</th><th>3-pt<span class="long"> predictions</span></th><th>1-pt<span class="long"> predictions</span></th><th>Points</th></tr></thead><tbody>${rows}</tbody></table></div>${shared}`;
 }
 
 function playedHtml(limit) {
@@ -225,7 +225,7 @@ function boardHtml(board, empty, best = null, open = false) {
     return `<tr class="${row.you ? "you" : ""}"><td>${row.place ?? "–"}</td><td>${starred ? `<span class="starred">${esc(row.name)}${star}</span>` : esc(row.name)}${row.you ? '<span class="tag">you</span>' : ""}</td><td>${row.threes}</td><td>${row.ones}</td><td class="pts">${row.points}</td></tr>${why}`;
   };
   const gap = below.length ? `<tr class="gap"><td colspan="5">…</td></tr>` : "";
-  return `<div class="glass clip"><table class="table"><thead><tr><th><span hidden>Place</span></th><th>Player</th><th>3-pt<span class="long"> predictions</span></th><th>1-pt<span class="long"> predictions</span></th><th>Points</th></tr></thead><tbody>${top.map(line).join("")}${gap}${below.map(line).join("")}</tbody></table></div>`;
+  return `<div class="glass clip"><table class="table board"><thead><tr><th><span hidden>Place</span></th><th>Player</th><th>3-pt<span class="long"> predictions</span></th><th>1-pt<span class="long"> predictions</span></th><th>Points</th></tr></thead><tbody>${top.map(line).join("")}${gap}${below.map(line).join("")}</tbody></table></div>`;
 }
 
 /**
@@ -1111,6 +1111,9 @@ ${switcher}
   return { html, title: `${g.name} on Kickoff`, tab: "group", real: true };
 }
 
+/** Two small ways on from a brand: start one, or join another. Beside "Make a prediction" on a computer, at the foot on a phone. */
+const BRAND_LINKS = '<a href="#/brand/start">Start a brand group</a><a href="#/brand/join">Join another brand</a>';
+
 /**
  * The Brand tab: a brand's group, on its own. It has its own leaderboard, which counts only the
  * brand's own matches, its own list of matches, its prize, and a code to copy. Nothing here invites
@@ -1152,7 +1155,7 @@ ${mine.group || b ? "" : DEVICE_NOTE}`;
     : "";
   const people = playersWord(count);
   const html = `
-${titlebar({ heading: esc(b.name), actions: next ? `<a class="btn small go" href="#/pick/${nextId}">Make a prediction</a>` : "" })}
+${titlebar({ heading: esc(b.name), actions: `<span class="more">${BRAND_LINKS}</span>${next ? `<a class="btn small go" href="#/pick/${nextId}">Make a prediction</a>` : ""}` })}
 <p class="sub">${b.brand === b.name ? `A brand group${b.organiser ? " hosted by you" : ""}.` : `Run by ${esc(b.brand)}${b.organiser ? ". You started this group" : ""}.`}</p>
 ${b.prize ? `<p class="sub prize"><b>Prize:</b> ${esc(prizeWords(b.prize))}</p>` : ""}
 ${prizeLines(b, ctx)}
@@ -1195,7 +1198,7 @@ ${next ? `<div class="phone-only">${nextCard(ctx, nextId)}</div>` : ""}
   </section>
 </div>
 
-<div class="more"><a href="#/brand/start">Start a brand group</a><a href="#/brand/join">Join another brand</a></div>`;
+<div class="more phone-only">${BRAND_LINKS}</div>`;
   return { html, title: `${b.name} on Kickoff`, tab: "brand", wide: true, real: true };
 }
 

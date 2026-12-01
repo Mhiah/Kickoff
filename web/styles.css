@@ -162,6 +162,12 @@ body.public .tabs { display: none; }
 .table td:last-child, .table th:last-child { padding-right: 16px; }
 .table td:nth-child(2) { text-align: left; font-weight: 600; }
 .table .pts { font-weight: 700; font-size: 19px; }
+/* A leaderboard's three number columns are the same width, with each number in the middle of its
+   own, so the numbers sit the same distance apart. The last is wider by the card's edge. */
+.table.board { table-layout: fixed; }
+.table.board td:nth-child(2) { overflow-wrap: break-word; }
+.table.board th:nth-child(n+3), .table.board td:nth-child(n+3) { width: 58px; padding-left: 8px; padding-right: 8px; text-align: center; }
+.table.board th:last-child, .table.board td:last-child { width: 66px; padding-right: 16px; }
 .table tr.you td { background: var(--soft); }
 .table tr.gap td { text-align: center; color: var(--muted); padding: 2px 8px 6px; }
 .tag { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--ink); color: var(--paper); margin-left: 7px; vertical-align: 1px; }
@@ -448,6 +454,9 @@ h1.under { margin-top: 6px; }
   .ways-in { display: flex; flex-wrap: wrap; gap: 8px 24px; }
   .ways-in .wallet-row { font-size: 14px; }
   .ways-in .wallet-row + .wallet-row { margin-top: 0; }
+  .table.board th:nth-child(n+3), .table.board td:nth-child(n+3) { width: 84px; }
+  .table.board th:last-child, .table.board td:last-child { width: 92px; }
+  .titlebar .actions .more { margin: 0 6px 0 0; }
   .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
   .brand-tiles { margin-top: 20px; }
   .boxes { gap: 14px; margin-top: 14px; }
@@ -490,4 +499,14 @@ h1.under { margin-top: 6px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .switch i, .toggle span { transition: left 0.15s ease, background-color 0.15s ease; }
+}
+
+/* The long headings ("3-pt predictions") need a wide leaderboard: on a narrower computer screen
+   they are the short ones, so names keep their room. */
+@media (min-width: 900px) and (max-width: 1499px) {
+  .table th .long { display: none; }
+}
+@media (min-width: 1500px) {
+  .table.board th:nth-child(n+3), .table.board td:nth-child(n+3) { width: 120px; }
+  .table.board th:last-child, .table.board td:last-child { width: 128px; }
 }
