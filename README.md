@@ -22,7 +22,21 @@ X Layer TapeOut Accelerate (OKX Build X Series). A new project, built during thi
 | TapeOut features used | Circuits, a circuit's container, TapeSend and DeWEB, opened through a TapeKit gateway |
 | State | Live on X Layer since 24 November 2026. Real matches, real groups. No sign-up. A wallet is optional: you can link one. |
 
-[What it is](#what-kickoff-is) | [Who it is for](#who-it-is-for) | [How it earns](#how-it-earns) | [What makes it different](#what-makes-it-different) | [Live on X Layer](#live-on-x-layer) | [TapeOut](#tapeout-plainly) | [What has been checked](#what-has-been-checked-so-far) | [The build](#where-the-build-is) | [How it runs](#how-it-runs-piece-by-piece) | [Honest limits](#honest-limits) | [Try it](#try-it-yourself)
+[Traction](#traction) | [What it is](#what-kickoff-is) | [Who it is for](#who-it-is-for) | [How it earns](#how-it-earns) | [What makes it different](#what-makes-it-different) | [Live on X Layer](#live-on-x-layer) | [TapeOut](#tapeout-plainly) | [What has been checked](#what-has-been-checked-so-far) | [The build](#where-the-build-is) | [How it runs](#how-it-runs-piece-by-piece) | [Honest limits](#honest-limits) | [Try it](#try-it-yourself)
+
+## Traction
+
+Read from the live site on 1 December 2026, seven days after going live on X Layer:
+
+- **15 players** on the leaderboard. Ten of them have had predictions locked on X Layer.
+- **19 real matches** played through Kickoff from start to finish: 2 Champions League, 7 Premier
+  League and 10 NBA.
+- **46 predictions** locked on X Layer before kickoff.
+- **Nobody has had to come back.** Since 27 November every locked prediction has been opened by
+  the robot and scored by itself, 44 so far.
+- **One night, seven games:** players predicted all seven NBA games played overnight into
+  1 December, 19 predictions in all.
+- **Its own address** since 30 November: <https://kick0ff.com>.
 
 ## What Kickoff is
 
@@ -137,8 +151,6 @@ does not count is refused, and whoever started the group is told why.
 - Checking that a brand is who it says it is before its group goes up.
 - A way for a brand to pay Kickoff for a sponsored group.
 - Paid extras for private groups.
-- Asking the football feed's owner whether its free plan covers a product that earns money, or
-  moving to a paid plan. Its terms do not say either way.
 
 Today everything is free.
 
@@ -203,6 +215,7 @@ much costs half as much.
 | | |
 | --- | --- |
 | Play it | <https://kick0ff.com> |
+| Kickoff's first address | <https://kickoff-two-xi.vercel.app> still opens. It sends the browser to kick0ff.com on the same screen and carries the player across, so nobody who played there has to start again. |
 | Play it from X Layer | <https://5-2-409.tapekit.org>. The site's files are stored on X Layer under the name `5.2.409.tape` (TapeOut's DeWEB), and a TapeOut gateway opens them in an ordinary browser. |
 | Chain | X Layer mainnet (chain 196) |
 | TapeOut processor | `0x39e44dba62811e87fde122ca4d6c082568a384d0`, processor number 409. It is a shared processor that anyone may publish on. Kickoff did not need one of its own. |
@@ -214,6 +227,7 @@ much costs half as much.
 | Live since | 24 November 2026. Going live cost 0.087878 OKB. |
 | First real predictions locked | 25 November 2026, 17:35 UTC. Champions League: Sabah FK v Barça and Slavia Praha v Villarreal, each locked 595 seconds before kickoff. Both results were recorded that evening (1 – 4 and 0 – 1). |
 | First real predictions opened and scored | 27 November 2026. Premier League: Nottingham v Chelsea, which ended 3 – 2. Three players' predictions were locked at 19:50 UTC, ten minutes before kickoff. The robot opened them during the match and they were scored when the result came in: 2 points each, for the result and goal goal. Nobody had to do anything after sealing. |
+| Real play so far | By 1 December 2026: 15 players on the leaderboard, and 19 real matches with predictions locked on X Layer before kickoff and scored. Two were Champions League, seven Premier League and ten NBA. 46 predictions were locked in all. The numbers are in [Traction](#traction). |
 | The website put on X Layer | 25 November 2026. 44 files, for 0.001581 OKB. |
 | Football's three scoring rules published | 26 November 2026, as circuits 9, 10 and 11, for 0.005905 OKB. |
 
@@ -307,9 +321,9 @@ results.
 | 10 | Joining it up: real fixtures and real leaderboards on the website | Done. The League and My record screens show real numbers: a leaderboard of everyone who plays and one of your group, both numbered from 1, with every point worked out by the scoring circuits. The Check screen is read from X Layer by the player's own browser: it shows when each of your predictions was locked, works out the group's points from what is on chain, puts them beside Kickoff's own, and says whether the order is the same. |
 | 11 | Going live on X Layer: the circuits and Kickoff's account | Done on 24 November 2026. The switch was rehearsed on a private copy first: a look that says the cost and sends nothing, and a go that needs the words GO LIVE. |
 | 12 | The copy of the site on X Layer (DeWEB) | Done on 25 November 2026: <https://5-2-409.tapekit.org>. A look that is free, a go that needs the words PUBLISH SITE, and a check that reads every file back. |
-| 13 | A real test group with real people and real matches | Not started |
-| 14 | Players with a wallet, groups run by brands, and prizes | Partly done. A player who has a wallet can link it, which costs nothing: on a new phone, linking the same wallet brings their groups back. Other players are told only that a wallet is linked, never which one. Groups run by brands are built: up to 5,000 players, started only by Kickoff, with the brand's name, a prize line and a leaderboard of the top twenty and you. A brand's group can have a last day: its leaderboard counts only its own matches, its top player then is the winner, and a prize the brand pays to the winner's linked wallet is read from X Layer and shown on the group. Kickoff holds no prize. |
-| 15 | Demo video and submission | Not started |
+| 13 | A real test group with real people and real matches | Done. Real players have predicted real matches since 27 November 2026. By 1 December there were 15 players on the leaderboard and 19 matches with predictions locked on X Layer before kickoff and scored. The numbers are in [Traction](#traction). |
+| 14 | Players with a wallet, groups run by brands, and prizes | Partly done. A player who has a wallet can link it, which costs nothing: on a new phone, linking the same wallet brings their groups back. Other players are told only that a wallet is linked, never which one. Groups run by brands are built: up to 5,000 players, started from the same "Start a group" screen as a group of friends by choosing the brand option, with the brand's name, a prize line and a leaderboard of the top twenty and you. A brand's group can have a last day: its leaderboard counts only its own matches, its top player then is the winner, and a prize the brand pays to the winner's linked wallet is read from X Layer and shown on the group. Kickoff holds no prize. |
+| 15 | Demo video and submission | The demo video is made: 2 minutes 34 seconds, filmed on a private copy that mirrors the live leaderboard and matches. The submission is being filled in. |
 | 16 | Football as three predictions: result, goal goal and the exact score | Built and tested: three new scoring circuits checked on every possible case, each prediction sealed, locked and scored by itself, one screen for all three, and the robot lists every football match that way. The three new circuits were published on X Layer on 26 November 2026 as circuits 9, 10 and 11. |
 
 **The scoring circuits**
@@ -498,6 +512,8 @@ Seven screens, in light and dark, for a phone and a computer: home, the league, 
 match, a player's record, a proof screen called "Check it yourself", and the group. More in
 [web/README.md](web/README.md).
 
+- **Home:** three ways in, as three boxes. "Solo prediction" comes first, then "Join with a code"
+  and "Start a group".
 - **League:** this week's real matches, and two leaderboards: everyone who plays, and your group.
 - **My record:** your points, how many predictions you have made and won, and every prediction with its stage.
 - **Check:** read from X Layer by your own browser, not from Kickoff.
@@ -508,6 +524,14 @@ match, a player's record, a proof screen called "Check it yourself", and the gro
 match on its list shows made-up matches to a visitor in no group, and says so at their foot. Once
 real matches have been listed, or for anyone in a real group, nothing made up is shown: a week
 with no matches says "No matches on the list right now".
+
+**The address changed on 30 November 2026**, from kickoff-two-xi.vercel.app to kick0ff.com. A
+browser keeps a player's key under the address they played at, and never lets another address read
+it. So the old address hands the player over itself: it leaves a locked, one-time copy of the key
+with the server, the same way "Move to another phone" does, and sends the browser to kick0ff.com,
+which takes the copy at once. Name, groups, points and waiting predictions arrive with the player.
+The new address only takes a copy from a browser that has just come from the old address, so a
+made-up link does nothing.
 
 ### 7. The robot keeps it moving
 
