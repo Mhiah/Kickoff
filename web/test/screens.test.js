@@ -502,14 +502,16 @@ test("someone new to this browser meets the first page: one box for a name, and 
   assert.match(opening.html, /<form class="glass form" data-form="name" novalidate>\s*<label>Your name<input name="name"/);
   assert.ok(!opening.html.includes('data-form="code"'));
   assert.match(opening.html, /<button type="button" class="link" data-have-code>Have a code\?<\/button>/);
-  // "Have a code?" brings up the code box.
+  // "Have a code?" puts the code box in the name box's place: one box at a time.
   const asked = home(undefined, { ...fresh, looking: { door: { code: true, taken: null } } }).html;
   assert.match(asked, /<form class="glass form" data-form="code" novalidate>\s*<p class="sub">Enter the code from your other device\.<\/p>\s*<label>Your code<input name="code"[^>]*maxlength="9"/);
-  assert.ok(!asked.includes("data-have-code"));
+  assert.ok(!asked.includes("data-have-code") && !asked.includes('data-form="name"'));
+  assert.match(asked, /<button type="button" class="link" data-have-name>No code\? Enter your name<\/button>/);
   // So does a name that already plays, and it says why.
   const taken = home(undefined, { ...fresh, looking: { door: { code: true, taken: "<Ada>" } } }).html;
-  assert.match(taken, /<b>&lt;Ada&gt;<\/b> already plays on Kickoff\. If that's you, enter the code from your other device\. If not, choose another name\./);
-  assert.match(taken, /data-form="name"[\s\S]*data-form="code"/);
+  assert.match(taken, /<b>&lt;Ada&gt;<\/b> already plays on Kickoff\. If that's you, enter the code from your other device\.<\/p>/);
+  assert.ok(!taken.includes('data-form="name"'));
+  assert.match(taken, /<button type="button" class="link" data-have-name>Not you\? Choose another name<\/button>/);
   assert.match(opening.html, /No sign-up\. A wallet is optional: you can link one\./);
   assert.ok(!opening.html.includes("Solo prediction") && !opening.html.includes('href="#/group/start"'));
 

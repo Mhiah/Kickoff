@@ -300,6 +300,14 @@ document.addEventListener("click", async (event) => {
     return;
   }
 
+  // And back to the name box: no code after all, or the name was someone else's.
+  if (target.matches("[data-have-name]")) {
+    looking.door = { code: false, taken: null };
+    await draw({ keepPlace: true });
+    view.querySelector('[data-form="name"] input')?.focus();
+    return;
+  }
+
   // A long leaderboard shows twenty rows. "Show more" brings the next twenty, and "Back" takes
   // them away again.
   if (target.matches("[data-rows]")) {

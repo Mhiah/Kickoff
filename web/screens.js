@@ -52,22 +52,23 @@ export function home(arg, ctx = null) {
   const mine = ctx?.mine ?? null;
   const isNew = Boolean(ctx?.real) && !mine?.name;
   // One box: a name. Kickoff works out the rest. A name nobody has means a new player, who goes
-  // straight in. A name that already plays brings up the code box, because a name alone cannot
+  // straight in. A name that already plays swaps the name box for the code box, because a name alone cannot
   // prove who someone is. `door` is what has happened at the door so far (app.js keeps it).
   const door = ctx?.looking?.door ?? {};
   const code = door.taken || door.code;
   const enter = `<div class="enter">
-      <form class="glass form" data-form="name" novalidate>
+      ${code ? `<form class="glass form" data-form="code" novalidate>
+        <p class="sub">${door.taken ? `<b>${esc(door.taken)}</b> already plays on Kickoff. If that's you, enter the code from your other device.` : "Enter the code from your other device."}</p>
+        ${field({ label: "Your code", name: "code", max: 9, hint: 'On your other device, open Kickoff and choose "Move to another device".', extra: 'autocapitalize="characters"' })}
+        <button class="btn go" type="submit">Continue</button>
+        <p class="say-so" data-form-out role="status"></p>
+      </form>
+      <p class="have"><button type="button" class="link" data-have-name>${door.taken ? "Not you? Choose another name" : "No code? Enter your name"}</button></p>` : `<form class="glass form" data-form="name" novalidate>
         ${field({ label: "Your name", name: "name", max: 24, hint: "Everyone sees it on the leaderboard.", extra: 'autocomplete="nickname"' })}
         <button class="btn go" type="submit">Continue</button>
         <p class="say-so" data-form-out role="status"></p>
       </form>
-      ${code ? `<form class="glass form" data-form="code" novalidate>
-        <p class="sub">${door.taken ? `<b>${esc(door.taken)}</b> already plays on Kickoff. If that's you, enter the code from your other device. If not, choose another name.` : "Enter the code from your other device."}</p>
-        ${field({ label: "Your code", name: "code", max: 9, hint: 'On your other device, open Kickoff and choose "Move to another device".', extra: 'autocapitalize="characters"' })}
-        <button class="btn go" type="submit">Continue</button>
-        <p class="say-so" data-form-out role="status"></p>
-      </form>` : `<p class="have"><button type="button" class="link" data-have-code>Have a code?</button></p>`}
+      <p class="have"><button type="button" class="link" data-have-code>Have a code?</button></p>`}
     </div>
     <p class="fine muted">No sign-up. A wallet is optional: you can link one.</p>`;
   const play = `<div class="cta">

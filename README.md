@@ -507,9 +507,9 @@ match, a player's record, a proof screen called "Check it yourself", the group, 
 - **Home:** three ways in, as three boxes. "Solo prediction" comes first, then "Join with a code"
   and "Start a group".
 - **The first page:** someone new to a browser says who they are before anything else, in one
-  box: their name. If that name already plays on Kickoff, a second box asks for the one-time
-  code from their other device, and a small "Have a code?" link opens the same box straight
-  away. The name is asked once and is theirs everywhere. After it come the three ways to play:
+  box: their name. If that name already plays on Kickoff, the box changes to ask for the
+  one-time code from their other device, and a small "Have a code?" link does the same straight
+  away. There is only ever one box on the page. The name is asked once and is theirs everywhere. After it come the three ways to play:
   Solo prediction, Join with a code, Start a group.
 - **Moving to another device:** "Move to another device" gives a one-time code to copy. Entered
   on the other device, or in a wallet app's own browser, it makes that one the same player. That
