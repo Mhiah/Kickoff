@@ -313,7 +313,7 @@ ${titlebar({
 
 <div class="tiles">
   <div class="glass tile"><small>Your place</small><b>${s.you.place ? ordinal(s.you.place) : "–"}</b><span>${s.you.place ? `of ${people(s.everyone.players)}` : "after your first prediction"}</span></div>
-  <div class="glass tile"><small>Your points</small><b>${s.you.points}</b><span>${s.you.threes} for 3 points, ${s.you.ones} for 1</span></div>
+  <div class="glass tile"><small>Your points</small><b>${s.you.points}</b><span>total points</span></div>
   <div class="glass tile"><small>Predicted this week</small><b>${picked} of ${ids.length}</b><span>${ids.length ? "predict as many as you like" : "no matches right now"}</span></div>
   <div class="glass tile"><small>Next to close</small><b>${next ? esc(closesIn) : "Nothing open"}</b><span>${next ? teams(next) : "new matches arrive each week"}</span></div>
 </div>
