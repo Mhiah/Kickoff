@@ -83,7 +83,56 @@ async function context() {
   return { now, site, moving: moving ? { ...moving, code: showCode(moving.code) } : null, real, league, fixtures, matchIds, picks: store.all(mine.player), lasting: store.lasting, editing, mine, standings: real ? table.view(mine.group?.code ?? null) : null, chain: real ? chain.view(league) : null, chainUnreachable: chain.unreachable, looking };
 }
 
-async function draw({ keepPlace = false } = {}) {
+/** Which form this is: its kind, and the hidden boxes that say what it is for. */
+function formKey(form) {
+  return [form.dataset.form, ...[...form.elements].filter((el) => el.type === "hidden").map((el) => `${el.name}=${el.value}`)].join(" ");
+}
+
+/** What someone is filling in on the screen right now: every box, tick and choice, and where they are typing. */
+function typedNow() {
+  const forms = [...view.querySelectorAll("form[data-form]")].map((form) => ({
+    key: formKey(form),
+    boxes: [...form.elements].filter((el) => el.name && el.type !== "hidden").map((el) => ({ name: el.name, type: el.type, value: el.value, checked: el.checked })),
+  }));
+  const at = document.activeElement;
+  const form = at?.name && view.contains(at) ? at.closest("form[data-form]") : null;
+  let caret = null;
+  try {
+    if (form) caret = [at.selectionStart, at.selectionEnd];
+  } catch {
+    // Some boxes (a date, a tick) have no place in the text to keep.
+  }
+  return { hash: location.hash, forms, at: form ? { key: formKey(form), name: at.name, value: at.value, type: at.type, caret } : null };
+}
+
+/** Put it back after the screen has been drawn again, so a refresh in the background never wipes a form. */
+function putBack(kept) {
+  if (kept.hash !== location.hash) return;
+  const forms = [...view.querySelectorAll("form[data-form]")];
+  const find = (form, box) => [...form.elements].find((el) => el.name === box.name && el.type === box.type && (!/^(radio|checkbox)$/.test(box.type) || el.value === box.value));
+  for (const was of kept.forms) {
+    const form = forms.find((f) => formKey(f) === was.key);
+    if (!form) continue;
+    for (const box of was.boxes) {
+      const el = find(form, box);
+      if (!el) continue;
+      if (/^(radio|checkbox)$/.test(box.type)) el.checked = box.checked;
+      else if (!/^(submit|button)$/.test(box.type)) el.value = box.value;
+    }
+    form.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  const form = kept.at && forms.find((f) => formKey(f) === kept.at.key);
+  const el = form && find(form, kept.at);
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  try {
+    if (kept.at.caret?.[0] != null) el.setSelectionRange(kept.at.caret[0], kept.at.caret[1]);
+  } catch {
+    // Not a box with a place in its text.
+  }
+}
+
+async function draw({ keepPlace = false, keepTyped = false } = {}) {
   const mine = ++drawing;
   const [name = "", arg] = location.hash.replace(/^#\/?/, "").split("/");
   const ctx = await context();
@@ -92,7 +141,9 @@ async function draw({ keepPlace = false } = {}) {
   drawnAt = stage(ctx);
   document.body.classList.toggle("public", Boolean(screen.public));
   view.className = screen.wide ? "wide" : "";
+  const typed = keepTyped ? typedNow() : null;
   view.innerHTML = screen.html;
+  if (typed) putBack(typed);
   document.title = screen.title;
   for (const link of document.querySelectorAll("[data-tab]")) {
     if (link.dataset.tab === screen.tab) link.setAttribute("aria-current", "page");
@@ -395,7 +446,7 @@ document.addEventListener("submit", async (event) => {
 /** Ask the server for this device's groups, and draw again if anything changed. */
 async function catchUp() {
   try {
-    if (await groups.refresh()) await draw({ keepPlace: true });
+    if (await groups.refresh()) await draw({ keepPlace: true, keepTyped: true });
   } catch {
     // The server answered but would not say. What is kept on the device stays as it is.
   }
@@ -447,7 +498,7 @@ async function carry() {
     // A one-time code that has run out is taken off the screen.
     if (moving && moving.until <= Math.floor(Date.now() / 1000) && location.hash === "#/group/move") changed = true;
     const moved = stage(ctx) !== drawnAt;
-    if (moved || (changed && !view.querySelector("[data-picker]"))) await draw({ keepPlace: true });
+    if (moved || (changed && !view.querySelector("[data-picker]"))) await draw({ keepPlace: true, keepTyped: true });
   } catch {
     // Tried again on the next round.
   } finally {
