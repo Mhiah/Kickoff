@@ -306,7 +306,7 @@ test("starting a group offers Friends or Brand, and Brand asks for the prize, th
   assert.match(html, /<input type="radio" name="token" value="USDT" checked><span>USDT<\/span><\/label><label><input type="radio" name="token" value="USDC"><span>USDC<\/span>/);
   // The last day is asked for as day, month, year, in that order on every device, and starts on today.
   const today = new Date(ctx.now * 1000);
-  assert.match(html, /<div class="lab">Last day<div class="dmy"><select name="day" aria-label="Day">.*<\/select><select name="month" aria-label="Month">.*<\/select><select name="year" aria-label="Year">.*<\/select><\/div><\/div>/);
+  assert.match(html, /<div class="when">\s*<div class="lab">Last day<div class="dmy"><select name="day" aria-label="Day">.*<\/select><select name="month" aria-label="Month">.*<\/select><select name="year" aria-label="Year">.*<\/select><\/div><\/div>/);
   assert.ok(html.includes(`<option value="${today.getDate()}" selected>${today.getDate()}</option>`));
   assert.match(html, /<option value="12">Dec<\/option>|<option value="12" selected>Dec<\/option>/);
   assert.ok(html.includes(`<option value="${today.getFullYear()}" selected>${today.getFullYear()}</option><option value="${today.getFullYear() + 1}">${today.getFullYear() + 1}</option>`));

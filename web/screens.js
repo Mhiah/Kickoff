@@ -823,8 +823,8 @@ function startForm(mine, now) {
     </div>
     <span class="hint" data-share></span>
     <div class="lab">Paid in${choice({ name: "token", label: "What the prize is paid in", options: PAID_IN.map((t) => [t, t]) })}</div>
-    <div class="lab">Last day${lastDay}</div>
-    <div class="duo">
+    <div class="when">
+      <div class="lab">Last day${lastDay}</div>
       <label>Time<select name="lastTime">${CLOSING_TIMES.map(([value, words]) => `<option value="${value}"${value === "23:59" ? " selected" : ""}>${words}</option>`).join("")}</select></label>
     </div>
     <span class="hint">The leaderboard closes then.</span>
