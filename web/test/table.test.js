@@ -332,7 +332,8 @@ test("a group run by a brand: who runs it, the prize, how many play, and a leade
   assert.match(group, /<p class="sub">Run by OKX\. 25 players\.<\/p>/);
   assert.match(group, /<p class="sub prize"><b>Prize:<\/b> 100 USDT for 1st place<\/p>/);
   assert.match(group, /Anyone with this code can join\./);
-  assert.match(group, /OKX chose these\./);
+  // Nothing is said about who chose the competitions: the screen stays short.
+  assert.ok(!/chose these/.test(group));
   assert.ok(!group.includes('role="switch"'), "nobody in it can change what it plays");
   // Only her own row is listed, with the wallet link. Nobody else's name is on the screen.
   assert.match(group, /<h2>You<\/h2>/);

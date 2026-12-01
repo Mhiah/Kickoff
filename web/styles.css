@@ -82,6 +82,8 @@ h2 { font-weight: 700; font-size: 20px; line-height: 1.15; margin: 28px 0 10px; 
 h3 { font-weight: 700; font-size: 16.5px; }
 .small { font-size: 14.5px; }
 .fine { font-size: 13px; margin-top: 10px; }
+.fine.tiny { font-size: 11.5px; }
+[data-note-out]:empty { display: none; }
 .muted { color: var(--muted); }
 .link { font-weight: 700; }
 
@@ -387,7 +389,7 @@ h1.under { margin-top: 6px; }
 .table tr.week-note td { padding-top: 0; border-top: 0; font-size: 14px; font-weight: 400; color: var(--muted); text-align: left; }
 .remind { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 14.5px; }
 .remind + .say-so:empty { display: none; }
-.more { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 26px; font-size: 15.5px; }
+.more { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 26px; font-size: 13px; }
 /* The League screen on a phone: the matches and the table take turns, chosen at the top. */
 .chips.parts { margin-top: 16px; }
 .cols[data-show="table"] > [data-part-of="matches"], .cols[data-show="matches"] > [data-part-of="table"] { display: none; }

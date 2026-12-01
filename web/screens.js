@@ -1060,8 +1060,8 @@ ${over ? "" : `<div class="glass invite"><div><small class="muted">Invite code</
 
 <h2>What this group plays</h2>
 <div class="glass">${plays}</div>
-<p class="say-so muted" data-note-out role="status">${isStarter ? "" : brand ? `${esc(brand)} chose these.` : `Only ${starter ? esc(starter.name) : "whoever started the group"} can change this.`}</p>
-<p class="fine muted">Fixtures and results come in by themselves from live sports data.</p>
+<p class="say-so muted" data-note-out role="status">${isStarter || brand ? "" : `Only ${starter ? esc(starter.name) : "whoever started the group"} can change this.`}</p>
+<p class="fine muted tiny">Fixtures and results come in by themselves from live sports data.</p>
 
 <h2>${brand ? "You" : "Players"}</h2>
 <div class="glass">${players}</div>
