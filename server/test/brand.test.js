@@ -128,6 +128,20 @@ test("its leaderboard is the top twenty and your own row, in the same order as e
   assert.deepEqual([low.group.rows[20].place, low.group.rows[20].name, low.group.rows[20].below, low.group.rows[20].you], [26, "Fan 23", true, true]);
   // On the leaderboard of everybody the outsider is there too, level with the best and behind them for joining later.
   assert.deepEqual(low.everyone.rows.slice(0, 3).map((r) => `${r.place} ${r.name} ${r.points}`), ["1 Fan 25 3", "2 Fan 26 3", "3 Outsider 3"]);
+  // "Show more" asks for the next twenty rows. Twenty come to begin with, and Fan 23's own row
+  // is added below. Asking for forty gives every one of the 26 in the brand, and all 27 of everyone,
+  // each in place, with no row added below any more.
+  assert.equal(low.everyone.rows.length, 21);
+  assert.equal(low.everyone.players, 27);
+  const more = (await s.post(phones[22], "/api/me/table", { group: code, top: 40, groupTop: 40 })).body;
+  assert.deepEqual([more.group.rows.length, more.everyone.rows.length], [26, 27]);
+  assert.deepEqual(more.group.rows.map((r) => r.place), Array.from({ length: 26 }, (_, i) => i + 1));
+  assert.ok(!more.group.rows.some((r) => r.below) && !more.everyone.rows.some((r) => r.below));
+  assert.deepEqual([more.group.rows[25].name, more.group.rows[25].you], ["Fan 23", true]);
+  // Each leaderboard is asked for on its own, and anything that is not a whole number means the first twenty.
+  const mixed = (await s.post(phones[22], "/api/me/table", { group: code, top: 40 })).body;
+  assert.deepEqual([mixed.group.rows.length, mixed.everyone.rows.length], [21, 27]);
+  for (const top of [0, -5, "40", 2.5, null]) assert.equal((await s.post(phones[22], "/api/me/table", { group: code, top, groupTop: top })).body.everyone.rows.length, 21);
   // Someone not in the group can look at its leaderboard and gets no row of their own.
   const from = await table(s, outsider, code);
   assert.deepEqual([from.group.rows.length, from.group.rows.some((r) => r.you)], [20, false]);

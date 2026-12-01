@@ -50,6 +50,8 @@ export const MAX_PRIZE = 80;
 export const COMPETITIONS = ["pl", "cl", "nba", "wnba"];
 /** How many rows of the table of everyone are sent. A player further down is sent their own row as well. */
 export const TABLE_TOP = 20;
+/** The most rows of a leaderboard sent at once, however many are asked for. */
+export const TABLE_MOST = 1000;
 /** How many of a player's finished matches are sent. */
 export const PLAYED_SHOWN = 20;
 export const NAME_TAKEN = "That name is taken. Choose another.";
@@ -941,7 +943,12 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
      * A row is { place, name, threes, ones, points, you }. Nothing in it says who a player is
      * beyond their name.
      */
-    async table({ player, now, code = null }) {
+    async table({ player, now, code = null, top: wanted = TABLE_TOP, groupTop: wantedInGroup = TABLE_TOP }) {
+      // A leaderboard is sent from the top, twenty rows to begin with. The website asks for more,
+      // twenty at a time, when someone presses "Show 20 more".
+      const rowsFor = (n) => (Number.isInteger(n) ? Math.min(Math.max(n, TABLE_TOP), TABLE_MOST) : TABLE_TOP);
+      const TOP_ALL = rowsFor(wanted);
+      const TOP_GROUP = rowsFor(wantedInGroup);
       const me = await ensurePerson(player, now);
       let all = await everyone();
       let members = null;
@@ -981,8 +988,8 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
         return top ? { name: top.row.name, points: top.points, you: top.row.key === me } : null;
       };
       const show = (row, place, extra = {}) => ({ place, name: row.name, threes: row.threes, ones: row.ones, points: row.points, you: row.key === me, ...extra });
-      const top = all.slice(0, TABLE_TOP).map((row) => show(row, row.place));
-      if (mine && mine.place > TABLE_TOP) top.push(show(mine, mine.place, { below: true }));
+      const top = all.slice(0, TOP_ALL).map((row) => show(row, row.place));
+      if (mine && mine.place > TOP_ALL) top.push(show(mine, mine.place, { below: true }));
       let inGroup = members ? all.filter((row) => members.has(row.key)) : null;
       let groupRows = inGroup ? inGroup.map((row, i) => show(row, i + 1)) : null;
       if (brand) {
@@ -995,9 +1002,9 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
         const devices = new Map();
         for (const [device, key] of Object.entries(await store.tableAll("owner-of"))) devices.set(key, [...(devices.get(key) ?? []), device]);
         const withIds = (row, place, extra) => show(row, place, { players: (devices.get(row.key) ?? [row.key]).sort(), ...extra });
-        groupRows = inGroup.slice(0, TABLE_TOP).map((row, i) => withIds(row, i + 1));
+        groupRows = inGroup.slice(0, TOP_GROUP).map((row, i) => withIds(row, i + 1));
         const at = inGroup.findIndex((row) => row.key === me);
-        if (at >= TABLE_TOP) groupRows.push(withIds(inGroup[at], at + 1, { below: true }));
+        if (at >= TOP_GROUP) groupRows.push(withIds(inGroup[at], at + 1, { below: true }));
       }
 
       const mineByMatch = new Map();

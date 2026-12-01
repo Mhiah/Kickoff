@@ -62,7 +62,9 @@ const table = createTable({ store, client });
 const brandTable = createTable({ store, client, key: "kickoff-table-brand" });
 const chain = createChain({ store });
 // What the player last chose on the League screen, kept while the screen is drawn again.
-const looking = { part: "matches", board: "everyone", week: false };
+// `rows` is how many rows of each long leaderboard are showing: twenty, and twenty more for each
+// press of "Show more".
+const looking = { part: "matches", board: "everyone", week: false, rows: { everyone: 20, brand: 20 } };
 const matches = createFixtures({ store, client, competitions: COMPETITIONS, sample: { league: SAMPLE_LEAGUE, fixtures: sampleFixtures } });
 
 document.body.insertAdjacentHTML("afterbegin", frame());
@@ -283,6 +285,19 @@ document.addEventListener("click", async (event) => {
     return;
   }
 
+  // A long leaderboard shows twenty rows. "Show more" brings the next twenty, and "Back" takes
+  // them away again.
+  if (target.matches("[data-rows]")) {
+    const which = target.dataset.rows === "brand" ? "brand" : "everyone";
+    looking.rows[which] = Math.max(20, looking.rows[which] + Number(target.dataset.by));
+    target.disabled = true;
+    const mine = await groups.view();
+    if (which === "brand") await brandTable.refresh(mine.brand?.code ?? null, { groupTop: looking.rows.brand });
+    else await table.refresh(mine.group?.code ?? null, { top: looking.rows.everyone });
+    await draw({ keepPlace: true });
+    return;
+  }
+
   // The league screen: the table of everyone, or of your group.
   if (target.matches("[data-board]")) {
     looking.board = target.dataset.board;
@@ -493,7 +508,7 @@ async function carry() {
     if (ctx.real && !document.hidden && (stirred || tableFor !== group || (showsTables && Date.now() - tableAskedAt >= 5 * 60_000))) {
       tableAskedAt = Date.now();
       tableFor = group;
-      changed = (await table.refresh(group)) || changed;
+      changed = (await table.refresh(group, { top: looking.rows.everyone })) || changed;
     }
     // A brand's own leaderboard, by the same rule: asked for when something changed, when what is
     // kept is for another brand, and otherwise at most every five minutes while the Brand tab is open.
@@ -501,7 +516,7 @@ async function carry() {
     if (ctx.real && !document.hidden && brand && (stirred || brandTableFor !== brand || (location.hash === "#/brand" && Date.now() - brandTableAskedAt >= 5 * 60_000))) {
       brandTableAskedAt = Date.now();
       brandTableFor = brand;
-      changed = (await brandTable.refresh(brand)) || changed;
+      changed = (await brandTable.refresh(brand, { groupTop: looking.rows.brand })) || changed;
     }
     // X Layer is read by this browser when a screen that shows it is open, at most every two minutes.
     if (ctx.real && !document.hidden && /^#\/(record|check)/.test(location.hash) && Date.now() - chainAskedAt >= 2 * 60_000) {

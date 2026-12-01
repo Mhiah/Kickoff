@@ -35,10 +35,14 @@ export function createTable({ store, client, key: TABLE_KEY = "kickoff-table" })
       return d.group === group ? d.table : { ...d.table, group: null };
     },
     /** Ask the server. Returns true if what is kept changed. Offline, what is kept stays. */
-    async refresh(group = null) {
+    /**
+     * @param rows  how many rows of each leaderboard to ask for: { top, groupTop }. Twenty each
+     *              unless "Show 20 more" has been pressed.
+     */
+    async refresh(group = null, rows = {}) {
       const before = store.read(TABLE_KEY);
       try {
-        store.write(TABLE_KEY, JSON.stringify({ group, table: await client.table({ group }) }));
+        store.write(TABLE_KEY, JSON.stringify({ group, table: await client.table({ group, ...rows }) }));
       } catch (error) {
         if (!error.unreachable) throw error;
       }

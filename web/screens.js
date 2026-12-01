@@ -219,9 +219,15 @@ const STAR = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentCol
  */
 const nameSize = (name) => (String(name).length > 19 ? ' class="n3"' : String(name).length > 13 ? ' class="n2"' : "");
 
-function boardHtml(board, empty, best = null, open = false) {
+/**
+ * @param more  for a leaderboard too long to show whole: "everyone" or "brand". It shows twenty
+ *              rows, "Show more" brings the next twenty, and "Back" takes them away again.
+ */
+function boardHtml(board, empty, best = null, open = false, more = null) {
   if (board.rows.length === 0) return `<p class="small muted" style="margin-top:10px">${empty}</p>`;
   const top = board.rows.filter((row) => !row.below);
+  const step = (by, words) => `<button type="button" class="btn small quiet" data-rows="${more}" data-by="${by}">${words}</button>`;
+  const pager = more && (top.length > 20 || top.length < (board.players ?? 0)) ? `<div class="pager">${top.length > 20 ? step(-20, "Back") : ""}${top.length < (board.players ?? 0) ? step(20, "Show more") : ""}</div>` : "";
   const below = board.rows.filter((row) => row.below);
   const line = (row) => {
     const starred = best && row.name === best.name;
@@ -231,7 +237,7 @@ function boardHtml(board, empty, best = null, open = false) {
     return `<tr class="${row.you ? "you" : ""}"><td>${row.place ?? "–"}</td><td${nameSize(row.name)}>${starred ? `<span class="starred">${esc(row.name)}${star}</span>` : esc(row.name)}${row.you ? '<span class="tag">you</span>' : ""}</td><td>${row.threes}</td><td>${row.ones}</td><td class="pts">${row.points}</td></tr>${why}`;
   };
   const gap = below.length ? `<tr class="gap"><td colspan="5">…</td></tr>` : "";
-  return `<div class="glass clip"><table class="table board"><thead><tr><th><span hidden>Place</span></th><th>Player</th><th>3-pt<span class="long"> predictions</span></th><th>1-pt<span class="long"> predictions</span></th><th>Points</th></tr></thead><tbody>${top.map(line).join("")}${gap}${below.map(line).join("")}</tbody></table></div>`;
+  return `<div class="glass clip"><table class="table board"><thead><tr><th><span hidden>Place</span></th><th>Player</th><th>3-pt<span class="long"> predictions</span></th><th>1-pt<span class="long"> predictions</span></th><th>Points</th></tr></thead><tbody>${top.map(line).join("")}${gap}${below.map(line).join("")}</tbody></table></div>${pager}`;
 }
 
 /**
@@ -295,7 +301,7 @@ ${next ? `<div class="phone-only">${nextCard(ctx, nextId)}</div>` : ""}
   <section data-part-of="table">
     <h2>Leaderboard</h2>
     <div class="chips" role="group" aria-label="Which leaderboard"><button type="button" data-board="everyone" aria-pressed="${board === "everyone"}">Everyone</button><button type="button" data-board="group" aria-pressed="${board === "group"}">My group</button></div>
-    <div data-board-of="everyone" style="margin-top:12px"${board === "everyone" ? "" : " hidden"}>${boardHtml(s.everyone, "Nobody has played yet.", s.week?.everyone, Boolean(ctx.looking?.week))}</div>
+    <div data-board-of="everyone" style="margin-top:12px"${board === "everyone" ? "" : " hidden"}>${boardHtml(s.everyone, "Nobody has played yet.", s.week?.everyone, Boolean(ctx.looking?.week), "everyone")}</div>
     <div data-board-of="group" style="margin-top:12px"${board === "group" ? "" : " hidden"}>${s.group ? boardHtml(s.group, "Nobody has played yet.", s.week?.group, Boolean(ctx.looking?.week)) : `<p class="small muted" style="margin-top:10px">You are not in a group yet. <a class="link" href="#/group">Start or join one</a>.</p>`}</div>
     <h2>Played</h2>
     ${played}
@@ -1184,7 +1190,7 @@ ${next ? `<div class="phone-only">${nextCard(ctx, nextId)}</div>` : ""}
   <section data-part-of="table">
     <h2>Leaderboard</h2>
     <p class="fine muted" style="margin-top:6px">${people}. Only this brand's matches count here.</p>
-    ${boardHtml(board, "Nobody has scored in this brand yet.")}
+    ${boardHtml(board, "Nobody has scored in this brand yet.", null, false, "brand")}
   </section>
 </div>
 

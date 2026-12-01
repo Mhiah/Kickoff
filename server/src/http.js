@@ -14,7 +14,8 @@
 //     POST /api/groups/<code>/plays   { plays }                 choose its competitions (its starter only)
 //     POST /api/me/name               { name }                  choose a name with no group, for solo predictions
 //     POST /api/me/groups             {}                        the groups this device is in, and its wallet if it linked one
-//     POST /api/me/table              { group }                 the League screen: both tables, and this player's place and matches
+//     POST /api/me/table              { group, top, groupTop }  the League screen: both tables, and this player's place and matches.
+//                                                               `top` and `groupTop` ask for more rows than the first twenty
 //     POST /api/wallet                { wallet, linkAt, signature } link a wallet (engine/src/wallet.js)
 //     POST /api/move                  { id, box }           leave a locked copy of this phone's key for
 //                                                           another phone to collect with a one-time code
@@ -108,7 +109,7 @@ export function createHandler({ kickoff, now, adminKey = null }) {
     }],
     ["POST", /^\/api\/me\/table$/, async (r) => {
       const s = await signed(r);
-      return kickoff.table({ player: s.player, now: now(), code: s.group ?? null });
+      return kickoff.table({ player: s.player, now: now(), code: s.group ?? null, top: s.top, groupTop: s.groupTop });
     }],
     ["POST", /^\/api\/move$/, async (r) => {
       const s = await signed(r);

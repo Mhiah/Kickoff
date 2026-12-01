@@ -459,3 +459,27 @@ test("the Brand tab has the brand's own matches and its own leaderboard, and the
   // The League tab's "My group" is the group of friends too.
   assert.ok(!league(null, both).html.includes("Only this brand"));
 });
+
+test("a long leaderboard shows twenty rows, with Show more for the next twenty and Back to take them away", () => {
+  const rows = (n) => Array.from({ length: n }, (_, i) => ({ place: i + 1, name: `Fan ${i + 1}`, threes: 0, ones: 0, points: 0, you: false }));
+  const everyone = (shown, players) => league(null, { ...inGroup, real: true, standings: { everyone: { players, rows: rows(shown) }, group: { players: 1, rows: rows(1) }, week: null, you: { place: null, points: 0, threes: 0, ones: 0, wrong: 0 }, played: [] } }).html;
+  const pager = (html) => html.match(/<div class="pager">(.*?)<\/div>/s)?.[1] ?? null;
+  const more = '<button type="button" class="btn small quiet" data-rows="everyone" data-by="20">Show more</button>';
+  const back = '<button type="button" class="btn small quiet" data-rows="everyone" data-by="-20">Back</button>';
+  // Twenty of 45: there is more to show, and nothing to go back to.
+  assert.equal(pager(everyone(20, 45)), more);
+  // Forty of 45: both.
+  assert.equal(pager(everyone(40, 45)), back + more);
+  // All 45: only the way back.
+  assert.equal(pager(everyone(45, 45)), back);
+  // Twenty or fewer players: neither button.
+  assert.equal(pager(everyone(20, 20)), null);
+  assert.equal(pager(everyone(7, 7)), null);
+  // A player's own row added below the twenty does not count as one of the rows showing.
+  const withMine = { players: 45, rows: [...rows(20), { place: 33, name: "Bola", threes: 0, ones: 0, points: 0, you: true, below: true }] };
+  assert.equal(pager(league(null, { ...inGroup, real: true, standings: { everyone: withMine, group: null, week: null, you: { place: 33, points: 0, threes: 0, ones: 0, wrong: 0 }, played: [] } }).html), more);
+  // A brand's leaderboard has the same two buttons, asking for the brand's rows.
+  const brand = { ...realGroup, code: "CUP-0001", name: "Cup", brand: "Cup", plays: ["pl"], players: 45, members: [{ player: ctx.mine.player, name: "Bola", joinedAt: NOW }] };
+  const onBrand = brandScreen(undefined, { ...ctx, mine: { ...ctx.mine, group: null, brand, groups: [brand] }, brandStandings: { group: { players: 45, rows: rows(40) } } }).html;
+  assert.equal(pager(onBrand), back.replace("everyone", "brand") + more.replace("everyone", "brand"));
+});
