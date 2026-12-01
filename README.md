@@ -284,7 +284,7 @@ through are an ordinary website, and the fixtures come from ordinary sports data
 | The first three scoring circuits | Every possible case, four separate ways: Kickoff's own evaluator, TapeOut's official reference evaluator, the real TapeOut contracts, and the JavaScript reader the website uses | 65,728 cases, 0 wrong ([details](docs/CHECK-RESULTS.md)) |
 | The TapeOut parts | Five rehearsals and a fees report on a private copy of X Layer, against the real contracts: publishing circuits, an account and its mailbox, the on-chain site, and two whole seasons | All passed ([details](docs/REHEARSAL-RESULTS.md)) |
 | The prediction engine | 167 tests. Twenty-six try to cheat, and eight have an X Layer node lie about what is on chain, three of them in ways only a second node can catch | All pass; every cheat and every lie is refused ([details](engine/README.md)) |
-| The website | 143 checks, many of them run against the real server's code, and clicked through in a browser in both light and dark | All pass ([details](web/README.md)) |
+| The website | 145 checks, many of them run against the real server's code, and clicked through in a browser in both light and dark | All pass ([details](web/README.md)) |
 | The fixtures feed | 24 tests against saved examples, and one live run against the real feeds | All pass; the live run fetched 82 real matches ([details](feed/README.md)) |
 | The server | 131 tests. They take a name somebody has, link a wallet that did not sign, send predictions in someone else's name, play old requests back, open a different prediction from the one sealed, and use the robot's addresses without its key. They also check that a match gives points only once it was locked on X Layer, that the server signs for every sealed prediction it takes, and that a one-time code for moving phones works once, runs out, and cannot be guessed at | All pass; every one is refused ([details](server/README.md)) |
 | The robot | 104 tests, run against the server's own code: new matches, results, postponements, moved matches, a failing feed, where each key is sent, being on time for every lock, never writing twice, refusing a bundle that does not add up, a hundred players on one match, a lock it slept through, its notes when it needs a person, putting the website on X Layer, and going live without paying for anything twice | All pass ([details](robot/README.md)) |
@@ -506,6 +506,14 @@ match, a player's record, a proof screen called "Check it yourself", the group, 
 
 - **Home:** three ways in, as three boxes. "Solo prediction" comes first, then "Join with a code"
   and "Start a group".
+- **The first page:** someone new to a browser says who they are before anything else, in one
+  box: their name. If that name already plays on Kickoff, a second box asks for the one-time
+  code from their other device, and a small "Have a code?" link opens the same box straight
+  away. The name is asked once and is theirs everywhere. After it come the three ways to play:
+  Solo prediction, Join with a code, Start a group.
+- **Moving to another device:** "Move to another device" gives a one-time code to copy. Entered
+  on the other device, or in a wallet app's own browser, it makes that one the same player. That
+  is how a player on a phone links a wallet: a phone's ordinary browser has no wallet in it.
 - **League:** this week's real matches, and two leaderboards: everyone who plays, and your group of friends.
 - **My record:** your points, how many predictions you have made and won, and every prediction with its stage.
 - **Check:** read from X Layer by your own browser, not from Kickoff. It checks your group of

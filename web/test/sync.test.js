@@ -773,7 +773,7 @@ test("a prediction changed on the other phone is said to be, on the first, and i
   assert.equal(await ada.stands(online.football), "elsewhere");
   assert.deepEqual(ada.store.get(online.football).elsewhere, { fingerprint: changed.fingerprint });
   assert.equal(ada.store.get(online.football).problem, undefined);
-  assert.match(await ada.screen(online.football), /<div class="state ">Changed on your other phone<\/div>/);
+  assert.match(await ada.screen(online.football), /<div class="state ">Changed on your other device<\/div>/);
   // It is settled: the first phone does not keep asking.
   const asks = online.net.sent.length;
   online.clock.now += RETRY_AFTER;

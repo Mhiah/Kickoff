@@ -43,9 +43,41 @@ const pointsCell = (points) => `<div class="points ${points === 0 ? "zero" : ""}
 
 // ------------------------------------------------------------------------------------ home
 
-export function home() {
+/**
+ * The first page. Someone new to this browser is asked who they are before anything else: a name
+ * if they are new to Kickoff, or a code from their other device if they already play. A player
+ * with a name sees the three ways to play.
+ */
+export function home(arg, ctx = null) {
+  const mine = ctx?.mine ?? null;
+  const isNew = Boolean(ctx?.real) && !mine?.name;
+  // One box: a name. Kickoff works out the rest. A name nobody has means a new player, who goes
+  // straight in. A name that already plays brings up the code box, because a name alone cannot
+  // prove who someone is. `door` is what has happened at the door so far (app.js keeps it).
+  const door = ctx?.looking?.door ?? {};
+  const code = door.taken || door.code;
+  const enter = `<div class="enter">
+      <form class="glass form" data-form="name" novalidate>
+        ${field({ label: "Your name", name: "name", max: 24, hint: "Everyone sees it on the leaderboard.", extra: 'autocomplete="nickname"' })}
+        <button class="btn go" type="submit">Continue</button>
+        <p class="say-so" data-form-out role="status"></p>
+      </form>
+      ${code ? `<form class="glass form" data-form="code" novalidate>
+        <p class="sub">${door.taken ? `<b>${esc(door.taken)}</b> already plays on Kickoff. If that's you, enter the code from your other device. If not, choose another name.` : "Enter the code from your other device."}</p>
+        ${field({ label: "Your code", name: "code", max: 9, hint: 'On your other device, open Kickoff and choose "Move to another device".', extra: 'autocapitalize="characters"' })}
+        <button class="btn go" type="submit">Continue</button>
+        <p class="say-so" data-form-out role="status"></p>
+      </form>` : `<p class="have"><button type="button" class="link" data-have-code>Have a code?</button></p>`}
+    </div>
+    <p class="fine muted">No sign-up. A wallet is optional: you can link one.</p>`;
+  const play = `<div class="cta">
+      <a class="btn go" href="#/league"><span>Solo prediction</span></a>
+      <a class="btn quiet" href="#/group/join"><span>Join with a code</span></a>
+      <a class="btn quiet" href="#/group/start"><span>Start a group</span></a>
+    </div>${mine?.name ? `
+    <p class="fine muted as">Playing as <b>${esc(mine.name)}</b>. <a class="link" href="#/group/move">Move to another device</a></p>` : ""}`;
   const html = `
-<div class="hero">
+<div class="hero${isNew ? " new" : ""}">
   <div class="say">
     <h1>Say the score before kickoff. Prove it after.</h1>
     <p class="lede">Predict the results of real matches with your friends. Every prediction is sealed before the match starts, so nobody can change theirs once the result is in.</p>
@@ -61,11 +93,7 @@ export function home() {
     ${stamp("18:20", "SAT 28 NOV")}
   </div>
   <div class="do">
-    <div class="cta">
-      <a class="btn go" href="#/league"><span>Solo prediction</span></a>
-      <a class="btn quiet" href="#/group/join"><span>Join with a code</span></a>
-      <a class="btn quiet" href="#/group/start"><span>Start a group</span></a>
-    </div>
+    ${isNew ? enter : play}
   </div>
 </div>
 
@@ -98,7 +126,7 @@ export function home() {
   </section>
 </div>
 ${HOME_NOTE}`;
-  return { html, title: "Kickoff", public: true, wide: true };
+  return { html, title: "Kickoff", public: true, wide: true, opening: isNew };
 }
 
 // ------------------------------------------------------------------------------------ league
@@ -413,7 +441,7 @@ function standingMark(entry, f, ctx) {
     case "unlocked":
       return NOT_LOCKED;
     case "elsewhere":
-      return mark("", "Changed on your other phone");
+      return mark("", "Changed on your other device");
     default:
       return mark("bad", "Problem", esc(entry.problem));
   }
@@ -837,7 +865,8 @@ function choice({ name, label, options }) {
  * when its leaderboard closes.
  */
 function startForm(mine, now, kind = "friends") {
-  const yourName = field({ label: "Your name", name: "playerName", value: mine.name, max: 24, hint: "What everyone sees on the leaderboard." });
+  // The name was chosen on the first page, once. Someone with none yet (the sample, with no server) is asked here.
+  const yourName = mine.name ? `<p class="sub as">Playing as <b>${esc(mine.name)}</b>.</p>` : field({ label: "Your name", name: "playerName", value: mine.name, max: 24, hint: "What everyone sees on the leaderboard." });
   const ticks = Object.keys(COMPETITIONS).map((key) => `<label class="tick"><input type="checkbox" name="plays" value="${key}" checked>${comp(key)}<span class="muted">${SPORT_WORDS[COMPETITIONS[key].sport]}</span></label>`).join("");
   if (kind !== "brand") return `<form class="glass form" data-form="start" data-kind="friends" novalidate>
   <h2>Start a group</h2>
@@ -892,7 +921,7 @@ function joinForm(mine, kind = "friends") {
   <h2>Join with a code</h2>
   <p class="sub">${kind === "brand" ? "Ask the brand for its code." : "Ask whoever started the group for its code."}</p>
   ${field({ label: "Invite code", name: "code", max: 12, hint: "It looks like BALLERS-4821.", extra: 'autocapitalize="characters"' })}
-  ${field({ label: "Your name", name: "playerName", value: mine.name, max: 24 })}
+  ${mine.name ? `<p class="sub as">Joining as <b>${esc(mine.name)}</b>.</p>` : field({ label: "Your name", name: "playerName", value: mine.name, max: 24 })}
   <button class="btn go" type="submit">${kind === "brand" ? "Join" : "Join group"}</button>
   <p class="say-so" data-form-out role="status"></p>
 </form>`;
@@ -993,46 +1022,48 @@ function soloName(ctx) {
 /** A link back to the Group screen, in the words that fit whether this phone is in a group. */
 const backToGroup = (g) => `<a href="#/group">${g ? `Back to ${esc(g.name)}` : "Back"}</a>`;
 
-/** The first phone: get a one-time code that carries this player to another phone (lib/move.js). */
+/** This device: get a one-time code that carries this player to another device (lib/move.js). */
 function moveScreen(ctx) {
   const m = ctx.moving;
+  const back = ctx.mine.group ? backToGroup(ctx.mine.group) : '<a href="#/">Back</a>';
   const html = `
-${titlebar({ heading: "Move to another phone" })}
-<p class="sub">${backToGroup(ctx.mine.group)}</p>
+${titlebar({ heading: "Move to another device" })}
+<p class="sub">${back}</p>
 <div class="glass form">
-  <h2>Play on another phone</h2>
-  <p class="sub">Get a code here and type it on your other phone. That phone becomes you: same name, same groups, same points. This one keeps working.</p>
+  <h2>Play on another device</h2>
+  <p class="sub">Get a code here and enter it on your other device, or in your wallet app. It becomes you there: same name, same groups, same points. This one keeps working.</p>
   ${m
-    ? `<div class="glass invite"><div><small class="muted">One-time code</small><b>${esc(m.code)}</b></div></div>
+    ? `<div class="glass invite"><div><small class="muted">One-time code</small><b>${esc(m.code)}</b></div><button type="button" class="btn small go" data-copy="${esc(m.code)}">Copy</button></div>
+  <p class="sub">On the other device, open <span class="lining">kick0ff.com</span>, choose "Have a code?" and enter it.</p>
   <p class="sub">It works once and runs out at ${clock(m.until)}. Anyone who has it becomes you, so keep it to yourself.</p>${m.left > 0 ? `
-  <p class="sub">${m.left} of your predictions did not fit and stay on this phone. They still count.</p>` : ""}`
+  <p class="sub">${m.left} of your predictions did not fit and stay on this device. They still count.</p>` : ""}`
     : `<button class="btn go" type="button" data-move-start>Get a code</button>`}
   <p class="say-so" data-move-out role="status"></p>
 </div>
-<p class="wallet-row"><span class="muted">Holding the other phone?</span> <a class="link" href="#/group/code">Enter a code</a></p>`;
-  return { html, title: "Move to another phone on Kickoff", tab: "group", real: true };
+<p class="wallet-row"><span class="muted">Holding the other device?</span> <a class="link" href="#/group/code">Enter a code</a></p>`;
+  return { html, title: "Move to another device on Kickoff", tab: "group", real: true };
 }
 
-/** The other phone: type the code, and this phone becomes that player. */
+/** The other device: enter the code, and this device becomes that player. */
 function codeScreen(ctx) {
   const mine = ctx.mine;
   const html = `
 ${titlebar({ heading: "Enter a code" })}
-<p class="sub">${backToGroup(mine.group)}</p>
+<p class="sub">${mine.group ? backToGroup(mine.group) : '<a href="#/">Back</a>'}</p>
 <form class="glass form" data-form="code" novalidate>
   <h2>Bring your player here</h2>
-  <p class="sub">Type the code showing on your other phone.</p>
+  <p class="sub">Enter the code showing on your other device.</p>
   ${field({ label: "One-time code", name: "code", max: 9, hint: "It looks like ABCD-EFGH.", extra: 'autocapitalize="characters"' })}
-  ${mine.group ? `<p class="sub">This phone is playing as <b>${esc(mine.name)}</b> now. The code replaces that.</p>` : ""}
+  ${mine.name ? `<p class="sub">This device is playing as <b>${esc(mine.name)}</b> now. The code replaces that.</p>` : ""}
   <button class="btn go" type="submit">Bring my player here</button>
   <p class="say-so" data-form-out role="status"></p>
 </form>
-<p class="sub">No code yet? On your other phone, open Group and choose "Move to another phone".</p>`;
+<p class="sub">No code yet? On your other device, open Kickoff and choose "Move to another device".</p>`;
   return { html, title: "Enter a code on Kickoff", tab: "group", real: true };
 }
 
-/** Under the start and join forms: a way in for someone who already plays on another phone. */
-const MOVE_HERE = `<p class="wallet-row"><span class="muted">Playing on another phone?</span> <a class="link" href="#/group/code">Bring my player here</a></p>`;
+/** Under the start and join forms: a way in for someone who already plays on another device. */
+const MOVE_HERE = `<p class="wallet-row"><span class="muted">Playing on another device?</span> <a class="link" href="#/group/code">Bring my player here</a></p>`;
 
 /** A player's groups of friends, and the brands' groups they are in. */
 const friendsOf = (mine) => mine.friends ?? (mine.groups ?? []).filter((g) => !isBrand(g));
@@ -1119,12 +1150,12 @@ ${reminder ? `<div class="remind"><a class="link" href="#/league">See every matc
 <p class="say-so muted" data-wallet-out role="status"></p>
 ${switcher}
 
-<div class="more"><a href="#/group/start">Start another group</a><a href="#/group/join">Join another group</a><a href="#/group/move">Move to another phone</a></div>`;
+<div class="more"><a href="#/group/start">Start another group</a><a href="#/group/join">Join another group</a><a href="#/group/move">Move to another device</a></div>`;
   return { html, title: `${g.name} on Kickoff`, tab: "group", real: true };
 }
 
 /** Two small ways on from a brand: start one, or join another. Beside "Make a prediction" on a computer, at the foot on a phone. */
-const BRAND_LINKS = '<a href="#/brand/start">Start a brand group</a><a href="#/brand/join">Join another brand</a>';
+const BRAND_LINKS = '<a href="#/brand/start">Start a brand group</a><a href="#/brand/join">Join another brand</a><a href="#/group/move">Move to another device</a>';
 
 /**
  * The Brand tab: a brand's group, on its own. It has its own leaderboard, which counts only the
@@ -1200,7 +1231,7 @@ ${next ? `<div class="phone-only">${nextCard(ctx, nextId)}</div>` : ""}
 <div class="glass invite"><div><b>${esc(b.code)}</b></div><button type="button" class="btn small go" data-copy="${esc(b.code)}">Copy</button></div>`}
     <h2>You</h2>
     <div class="glass">${playerRows(mine, b.members)}</div>
-    ${mine.wallet ? "" : '<p class="fine muted">Link your OKX wallet, so a prize can be paid to it on X Layer.</p>'}
+    ${mine.wallet ? "" : '<p class="fine muted">Link your OKX wallet, so a prize can be paid to it on X Layer. No wallet in this browser? <a class="link" href="#/group/move">Get a code</a>, open Kickoff in your wallet app, and choose "Have a code?".</p>'}
     <p class="say-so muted" data-wallet-out role="status"></p>
   </section>
   <section>

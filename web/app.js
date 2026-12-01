@@ -16,7 +16,7 @@ import { createClient } from "./lib/server.js";
 import { syncPicks } from "./lib/sync.js";
 import { createTable } from "./lib/table.js";
 import { hasClosed } from "./lib/time.js";
-import { createWallet } from "./lib/wallet.js";
+import { NO_WALLET, createWallet } from "./lib/wallet.js";
 import { brandScreen, cardOf, checkScreen, frame, groupScreen, home, league, matchScreen, pick, recordScreen } from "./screens.js";
 
 const routes = { "": home, league, pick, match: matchScreen, record: recordScreen, check: checkScreen, group: groupScreen, brand: brandScreen };
@@ -64,7 +64,9 @@ const chain = createChain({ store });
 // What the player last chose on the League screen, kept while the screen is drawn again.
 // `rows` is how many rows of each long leaderboard are showing: twenty, and twenty more for each
 // press of "Show more".
-const looking = { part: "matches", board: "everyone", week: false, rows: { everyone: 20, brand: 20 } };
+// `door` is what has happened on the first page: whether the code box is showing, and the name
+// someone typed that already plays.
+const looking = { part: "matches", board: "everyone", week: false, rows: { everyone: 20, brand: 20 }, door: { code: false, taken: null } };
 const matches = createFixtures({ store, client, competitions: COMPETITIONS, sample: { league: SAMPLE_LEAGUE, fixtures: sampleFixtures } });
 
 document.body.insertAdjacentHTML("afterbegin", frame());
@@ -141,7 +143,11 @@ async function draw({ keepPlace = false, keepTyped = false } = {}) {
   const [name = "", arg] = location.hash.replace(/^#\/?/, "").split("/");
   const ctx = await context();
   if (mine !== drawing) return; // a newer draw has started
-  const screen = (routes[name] ?? home)(arg, ctx);
+  // Someone new to this browser sees the first page before anything else, whatever address they
+  // opened: a name if they are new to Kickoff, or a code from their other device. The address is
+  // kept, so they carry on to where they were going.
+  const isNew = ctx.real && !ctx.mine.name;
+  const screen = isNew ? home(arg, ctx) : (routes[name] ?? home)(arg, ctx);
   drawnAt = stage(ctx);
   document.body.classList.toggle("public", Boolean(screen.public));
   view.className = screen.wide ? "wide" : "";
@@ -159,6 +165,7 @@ async function draw({ keepPlace = false, keepTyped = false } = {}) {
   // On the Brand tab that is the brand. Anywhere else it is the group of friends, or the brand for
   // someone who is only in a brand.
   const shown = screen.tab === "brand" ? (ctx.mine.brand ?? ctx.mine.group) : (ctx.mine.group ?? ctx.mine.brand);
+  where.hidden = Boolean(screen.opening);
   where.textContent = shown?.name ?? (screen.public ? (ctx.real ? "Solo prediction" : "See a sample group") : "Start a group");
   where.setAttribute("href", shown ? (shown === ctx.mine.brand ? "#/brand" : "#/group") : screen.public ? "#/league" : "#/group");
   const me = document.querySelector("[data-me]");
@@ -285,6 +292,14 @@ document.addEventListener("click", async (event) => {
     return;
   }
 
+  // The first page: someone who knows they are moving devices asks for the code box.
+  if (target.matches("[data-have-code]")) {
+    looking.door = { code: true, taken: null };
+    await draw({ keepPlace: true, keepTyped: true });
+    view.querySelector('[data-form="code"] input')?.focus();
+    return;
+  }
+
   // A long leaderboard shows twenty rows. "Show more" brings the next twenty, and "Back" takes
   // them away again.
   if (target.matches("[data-rows]")) {
@@ -347,7 +362,9 @@ document.addEventListener("click", async (event) => {
       carry();
       if (out()) out().textContent = result.carried > 0 ? `Wallet linked. ${result.carried === 1 ? "Your group is back." : "Your groups are back."}` : "Wallet linked.";
     } catch (error) {
-      if (out()) out().textContent = error.message;
+      // A phone's own browser has no wallet in it. The way on is the wallet app, as the same player.
+      if (out() && error.message === NO_WALLET) out().innerHTML = 'No wallet in this browser. <a class="link" href="#/group/move">Get a code</a>, open Kickoff in your OKX wallet app, and choose "Have a code?".';
+      else if (out()) out().textContent = error.message;
       target.disabled = false;
     }
     return;
@@ -435,10 +452,31 @@ document.addEventListener("submit", async (event) => {
   button.disabled = true;
   try {
     if (form.dataset.form === "code") {
-      // This phone becomes the player the code belongs to. Everything is read again from the start.
+      // This device becomes the player the code belongs to. Everything is read again from the start.
+      if (!String(typed.code ?? "").trim()) throw new Error("Enter your code.");
       await finishMove({ store, client, typed: typed.code });
-      location.hash = "#/group";
+      // From the old "Enter a code" screen they go to the first page. From anywhere else they carry on to where they were going.
+      if (location.hash.startsWith("#/group/code")) location.hash = "#/";
       location.reload();
+      return;
+    }
+    if (form.dataset.form === "name") {
+      // The first page: a new player chooses the one name they have everywhere on Kickoff.
+      if (!String(typed.name ?? "").trim()) throw new Error("Type your name.");
+      try {
+        await groups.name(typed.name);
+      } catch (error) {
+        if (!/taken/i.test(error.message)) throw error;
+        // Somebody already plays under that name. That may be this person, on their other device or
+        // browser: the code box comes up, and the name stays in its box in case it is not.
+        looking.door = { code: true, taken: String(typed.name).trim() };
+        await draw({ keepPlace: true, keepTyped: true });
+        view.querySelector('[data-form="code"] input')?.focus();
+        return;
+      }
+      looking.door = { code: false, taken: null };
+      await draw();
+      carry();
       return;
     }
     if (form.dataset.form === "paid") {
@@ -450,12 +488,14 @@ document.addEventListener("submit", async (event) => {
       return;
     }
     if (form.dataset.form === "join" && !String(typed.code ?? "").trim()) throw new Error("Type the group's code.");
+    // The name was chosen on the first page. A form that still asks for one (the sample) gives it here.
+    const playerName = typed.playerName ?? (await groups.view()).name;
     let made;
     if (form.dataset.form === "start") {
       const brand = typed.kind === "brand" ? brandFrom(typed, Math.floor(Date.now() / 1000)) : null;
       // A brand's group carries the brand's name: it has no other name of its own.
-      made = await groups.start({ name: brand ? brand.name : typed.name, playerName: typed.playerName, plays: new FormData(form).getAll("plays"), brand });
-    } else made = await groups.join({ code: typed.code, playerName: typed.playerName });
+      made = await groups.start({ name: brand ? brand.name : typed.name, playerName, plays: new FormData(form).getAll("plays"), brand });
+    } else made = await groups.join({ code: typed.code, playerName });
     // A brand's group opens on the Brand tab, a group of friends on the Group tab, whichever form it came from.
     const home = isBrand(made) ? "#/brand" : "#/group";
     if (location.hash === home) await draw();

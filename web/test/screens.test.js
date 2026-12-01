@@ -167,7 +167,13 @@ test("with no group yet, the group screen offers to start one or join one", () =
   const another = groupScreen("join", inGroup).html;
   assert.match(another, /data-form="join"/);
   assert.match(another, /Back to Sunday Ballers/);
-  assert.match(another, /name="playerName" value="Bola"/, "their name is filled in for them");
+  // Their name was chosen once, on the first page: the forms say who they are and do not ask again.
+  assert.match(another, /<p class="sub as">Joining as <b>Bola<\/b>\.<\/p>/);
+  assert.ok(!another.includes('name="playerName"'));
+  const starting = groupScreen("start", inGroup).html;
+  assert.match(starting, /<p class="sub as">Playing as <b>Bola<\/b>\.<\/p>/);
+  assert.ok(!starting.includes('name="playerName"'));
+  assert.ok(!brandScreen("start", inGroup).html.includes('name="playerName"') && !brandScreen("join", inGroup).html.includes('name="playerName"'));
 });
 
 test("in a group, the screen shows its real code, members and competitions", () => {
@@ -268,24 +274,25 @@ test("a group name or code cannot break out of the reminder button", () => {
 
 // ---- Moving to another phone
 
-test("the Group screen offers a move to another phone, and the screen for it shows a code only once one is made", () => {
-  assert.match(groupScreen(undefined, inGroup).html, /<a href="#\/group\/move">Move to another phone<\/a>/);
+test("the Group screen offers a move to another device, and the screen for it shows a code only once one is made", () => {
+  assert.match(groupScreen(undefined, inGroup).html, /<a href="#\/group\/move">Move to another device<\/a>/);
   const before = groupScreen("move", inGroup).html;
   assert.match(before, /<button class="btn go" type="button" data-move-start>Get a code<\/button>/);
   assert.ok(!before.includes("One-time code"));
-  assert.match(before, /That phone becomes you: same name, same groups, same points\. This one keeps working\./);
+  assert.match(before, /It becomes you there: same name, same groups, same points\. This one keeps working\./);
   assert.match(before, /<a class="link" href="#\/group\/code">Enter a code<\/a>/);
 
   const showing = groupScreen("move", { ...inGroup, moving: { code: "ABCD-EFGH", until: NOW + 600, left: 0 } }).html;
-  assert.match(showing, /<small class="muted">One-time code<\/small><b>ABCD-EFGH<\/b>/);
+  assert.match(showing, /<small class="muted">One-time code<\/small><b>ABCD-EFGH<\/b><\/div><button type="button" class="btn small go" data-copy="ABCD-EFGH">Copy<\/button>/);
+  assert.match(showing, /On the other device, open <span class="lining">kick0ff\.com<\/span>, choose "Have a code\?" and enter it\./);
   assert.match(showing, /It works once and runs out at \d\d:\d\d\. Anyone who has it becomes you, so keep it to yourself\./);
   assert.ok(!showing.includes("data-move-start") && !showing.includes("did not fit"));
-  assert.match(groupScreen("move", { ...inGroup, moving: { code: "ABCD-EFGH", until: NOW + 600, left: 3 } }).html, /3 of your predictions did not fit and stay on this phone\. They still count\./);
+  assert.match(groupScreen("move", { ...inGroup, moving: { code: "ABCD-EFGH", until: NOW + 600, left: 3 } }).html, /3 of your predictions did not fit and stay on this device\. They still count\./);
 });
 
-test("the other phone has a place to type the code, and is told when the code will replace a player it already has", () => {
+test("the other device has a place to enter the code, and is told when the code will replace a player it already has", () => {
   // Someone with no group yet is offered it under the start and join forms.
-  for (const arg of [undefined, "start", "join"]) assert.match(groupScreen(arg, ctx).html, /Playing on another phone\?<\/span> <a class="link" href="#\/group\/code">Bring my player here<\/a>/);
+  for (const arg of [undefined, "start", "join"]) assert.match(groupScreen(arg, ctx).html, /Playing on another device\?<\/span> <a class="link" href="#\/group\/code">Bring my player here<\/a>/);
   assert.ok(!groupScreen(undefined, inGroup).html.includes("Bring my player here"));
 
   const fresh = groupScreen("code", ctx).html;
@@ -293,7 +300,7 @@ test("the other phone has a place to type the code, and is told when the code wi
   assert.match(fresh, /<input name="code"[^>]*maxlength="9"/);
   assert.match(fresh, /<button class="btn go" type="submit">Bring my player here<\/button>/);
   assert.ok(!fresh.includes("replaces that"));
-  assert.match(groupScreen("code", inGroup).html, /This phone is playing as <b>Bola<\/b> now\. The code replaces that\./);
+  assert.match(groupScreen("code", inGroup).html, /This device is playing as <b>Bola<\/b> now\. The code replaces that\./);
 });
 
 // ---- A brand group's prize
@@ -482,4 +489,50 @@ test("a long leaderboard shows twenty rows, with Show more for the next twenty a
   const brand = { ...realGroup, code: "CUP-0001", name: "Cup", brand: "Cup", plays: ["pl"], players: 45, members: [{ player: ctx.mine.player, name: "Bola", joinedAt: NOW }] };
   const onBrand = brandScreen(undefined, { ...ctx, mine: { ...ctx.mine, group: null, brand, groups: [brand] }, brandStandings: { group: { players: 45, rows: rows(40) } } }).html;
   assert.equal(pager(onBrand), back.replace("everyone", "brand") + more.replace("everyone", "brand"));
+});
+
+// ---- The first page
+
+test("someone new to this browser meets the first page: one box for a name, and a code box only when it is needed", () => {
+  const fresh = { ...ctx, real: true, mine: { ...ctx.mine, name: "", group: null, groups: [] } };
+  const opening = home(undefined, fresh);
+  assert.equal(opening.opening, true);
+  assert.equal(opening.public, true);
+  // One box and one button. The three ways to play come after.
+  assert.match(opening.html, /<form class="glass form" data-form="name" novalidate>\s*<label>Your name<input name="name"/);
+  assert.ok(!opening.html.includes('data-form="code"'));
+  assert.match(opening.html, /<button type="button" class="link" data-have-code>Have a code\?<\/button>/);
+  // "Have a code?" brings up the code box.
+  const asked = home(undefined, { ...fresh, looking: { door: { code: true, taken: null } } }).html;
+  assert.match(asked, /<form class="glass form" data-form="code" novalidate>\s*<p class="sub">Enter the code from your other device\.<\/p>\s*<label>Your code<input name="code"[^>]*maxlength="9"/);
+  assert.ok(!asked.includes("data-have-code"));
+  // So does a name that already plays, and it says why.
+  const taken = home(undefined, { ...fresh, looking: { door: { code: true, taken: "<Ada>" } } }).html;
+  assert.match(taken, /<b>&lt;Ada&gt;<\/b> already plays on Kickoff\. If that's you, enter the code from your other device\. If not, choose another name\./);
+  assert.match(taken, /data-form="name"[\s\S]*data-form="code"/);
+  assert.match(opening.html, /No sign-up\. A wallet is optional: you can link one\./);
+  assert.ok(!opening.html.includes("Solo prediction") && !opening.html.includes('href="#/group/start"'));
+
+  // A player with a name sees the three ways to play, who they are playing as, and the way to another device.
+  const known = home(undefined, { ...fresh, mine: { ...fresh.mine, name: "Bola" } });
+  assert.equal(known.opening, false);
+  assert.match(known.html, /<a class="btn go" href="#\/league"><span>Solo prediction<\/span><\/a>\s*<a class="btn quiet" href="#\/group\/join"><span>Join with a code<\/span><\/a>\s*<a class="btn quiet" href="#\/group\/start"><span>Start a group<\/span><\/a>/);
+  assert.match(known.html, /Playing as <b>Bola<\/b>\. <a class="link" href="#\/group\/move">Move to another device<\/a>/);
+  assert.ok(!known.html.includes('data-form="name"') && !known.html.includes("data-have-code"));
+
+  // With no server to ask (the sample), nobody is stopped at the door.
+  const sample = home(undefined, { ...fresh, real: false });
+  assert.equal(sample.opening, false);
+  assert.match(sample.html, /Solo prediction/);
+  assert.equal(home().opening, false);
+});
+
+test("a brand's player with no wallet in their browser is told how to carry on in their wallet app", () => {
+  const brand = { ...realGroup, code: "CUP-0001", name: "Cup", brand: "Cup", plays: ["pl"], players: 3, members: [{ player: ctx.mine.player, name: "Bola", joinedAt: NOW }] };
+  const mine = { ...ctx.mine, name: "Bola", group: null, brand, groups: [brand] };
+  const html = brandScreen(undefined, { ...ctx, mine }).html;
+  assert.match(html, /Link your OKX wallet, so a prize can be paid to it on X Layer\. No wallet in this browser\? <a class="link" href="#\/group\/move">Get a code<\/a>, open Kickoff in your wallet app, and choose "Have a code\?"\./);
+  assert.match(html, /<a href="#\/group\/move">Move to another device<\/a>/);
+  // Once a wallet is linked there is nothing more to say.
+  assert.ok(!brandScreen(undefined, { ...ctx, mine: { ...mine, wallet: "0x" + "ab".repeat(20) } }).html.includes("No wallet in this browser"));
 });

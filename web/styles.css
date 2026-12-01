@@ -84,6 +84,27 @@ h3 { font-weight: 700; font-size: 16.5px; }
 .fine { font-size: 13px; margin-top: 10px; }
 .fine.tiny { font-size: 11.5px; }
 [data-note-out]:empty { display: none; }
+.lining { font-variant-numeric: lining-nums; }
+/* The first page, for someone new to this browser: one box for a name. The code box comes up
+   under it only when it is needed. */
+.enter { display: grid; gap: 14px; margin-top: 26px; max-width: 440px; }
+.enter .form { margin-top: 0; }
+.enter .form .say-so:empty { display: none; }
+.enter .have { margin: 0 0 0 4px; font-size: 14px; }
+.enter .have .link { padding: 4px 0; font-weight: 600; color: var(--muted); background: none; border: 0; font-size: inherit; }
+.hero .do .fine { margin-top: 14px; }
+.hero .do .as { margin-top: 18px; text-align: center; font-size: 14px; }
+.form .as { margin: 2px 0 4px; }
+/* On a phone the way in comes straight after the headline, before the example card. */
+.hero.new { display: flex; flex-direction: column; }
+.hero.new .do { order: 2; }
+.hero.new .demo { order: 3; margin-top: 30px; }
+@media (min-width: 900px) {
+  .enter { margin-top: 22px; }
+  .hero.new { display: grid; }
+  .hero.new .demo { margin-top: 0; }
+  .hero .do .as { text-align: left; padding-left: 6px; }
+}
 /* Under a long leaderboard: "Back" and "Show more", side by side in the middle. */
 .pager { display: flex; justify-content: center; gap: 10px; margin-top: 12px; }
 .pager .btn { width: auto; min-width: 116px; }
