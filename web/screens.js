@@ -671,7 +671,8 @@ function recordReal(ctx) {
   const total = Math.max(picks.length, finished + lost);
   const rate = finished > 0 ? `${Math.round((100 * won) / finished)}%` : "–";
   const html = `
-${titlebar({ heading: name ? `${esc(name)}'s record` : "My record" })}
+${titlebar({ heading: name ? `${esc(name)}'s record` : "My record" })}${name ? `
+<p class="sub"><a class="link" href="#/group/move">Move to another device</a></p>` : ""}
 <div class="glass sum">
   <div class="big"><b>${s.you.points}</b><span class="word">Points</span></div>
 </div>
@@ -1153,7 +1154,7 @@ ${switcher}
 }
 
 /** Two small ways on from a brand: start one, or join another. Beside "Make a prediction" on a computer, at the foot on a phone. */
-const BRAND_LINKS = '<a href="#/brand/start">Start a brand group</a><a href="#/brand/join">Join another brand</a><a href="#/group/move">Move to another device</a>';
+const BRAND_LINKS = '<a href="#/brand/start">Start a brand group</a><a href="#/brand/join">Join another brand</a>';
 
 /**
  * The Brand tab: a brand's group, on its own. It has its own leaderboard, which counts only the
@@ -1239,7 +1240,7 @@ ${next ? `<div class="phone-only">${nextCard(ctx, nextId)}</div>` : ""}
   </section>
 </div>
 
-<div class="more phone-only">${BRAND_LINKS}</div>`;
+<div class="more spread phone-only">${BRAND_LINKS}</div>`;
   return { html, title: `${b.name} on Kickoff`, tab: "brand", wide: true, real: true };
 }
 

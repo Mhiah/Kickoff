@@ -534,7 +534,9 @@ test("a brand's player with no wallet in their browser is told how to carry on i
   const mine = { ...ctx.mine, name: "Bola", group: null, brand, groups: [brand] };
   const html = brandScreen(undefined, { ...ctx, mine }).html;
   assert.match(html, /Link your OKX wallet, so a prize can be paid to it on X Layer\. No wallet in this browser\? <a class="link" href="#\/group\/move">Get a code<\/a>, open Kickoff in your wallet app, and choose "Have a code\?"\./);
-  assert.match(html, /<a href="#\/group\/move">Move to another device<\/a>/);
+  // The way to another device is on My record, not among the brand's own links.
+  assert.ok(!html.includes("Move to another device"));
+  assert.match(recordScreen(undefined, { ...ctx, real: true, mine }).html, /<h1>Bola's record<\/h1>[\s\S]*?<\/div>\s*<p class="sub"><a class="link" href="#\/group\/move">Move to another device<\/a><\/p>\s*<div class="glass sum">/);
   // Once a wallet is linked there is nothing more to say.
   assert.ok(!brandScreen(undefined, { ...ctx, mine: { ...mine, wallet: "0x" + "ab".repeat(20) } }).html.includes("No wallet in this browser"));
 });

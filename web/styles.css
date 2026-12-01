@@ -430,6 +430,8 @@ h1.under { margin-top: 6px; }
 .remind { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 14.5px; }
 .remind + .say-so:empty { display: none; }
 .more { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 26px; font-size: 13px; }
+/* A brand's two links at the foot of its screen on a phone: in the middle, well apart. */
+.more.spread { justify-content: center; gap: 8px 48px; }
 /* The League screen on a phone: the matches and the table take turns, chosen at the top. */
 .chips.parts { margin-top: 16px; }
 .cols[data-show="table"] > [data-part-of="matches"], .cols[data-show="matches"] > [data-part-of="table"] { display: none; }
