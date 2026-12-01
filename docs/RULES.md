@@ -1,6 +1,6 @@
 # The rules of Kickoff, in plain words
 
-These are the rules every league plays by. The scoring parts of this page are what the
+These are the rules everyone on Kickoff plays by. The scoring parts of this page are what the
 scoring circuits in [circuits/](../circuits/) are built from, so if a rule here changes, the circuit for it has to be rebuilt
 and published again as a new circuit. A circuit that is already published can never be changed.
 
@@ -13,12 +13,12 @@ and published again as a new circuit. A circuit that is already published can ne
   is sealed, locked and scored by itself.
 - You can change your prediction as many times as you like before the match starts. The last one you
   made before kickoff is the one that counts.
-- Predictions are sealed. Nobody can see anyone else's prediction before the match starts, including the league
-  host.
+- Predictions are sealed. Nobody can see anyone else's prediction before the match starts, including whoever
+  started the group.
 
 **Locking**
 
-- Predictions lock at the start time written down for the match in the league.
+- Predictions lock at the start time written down for the match.
 - After that moment no prediction can be added or changed.
 - A prediction only counts if it was locked on X Layer before kickoff. Kickoff's robot locks every
   match's sealed predictions there a few minutes before the start. If a match's predictions are not locked in
@@ -49,7 +49,7 @@ and published again as a new circuit. A circuit that is already published can ne
 
 - A match that is postponed, abandoned or ends in a walkover or a retirement is void. Nobody scores
   from it.
-- If the match is played later, it is added to the league as a new match with new predictions.
+- If the match is played later, it is added as a new match with new predictions.
 
 ## Football
 
@@ -169,23 +169,24 @@ anyone can work it out again and get the same leaderboard.
 ## Your record
 
 Every prediction you have ever opened stays on your record with the points it scored, the misses as
-well as the hits. It cannot be edited or deleted, and it is the same record in every league you
+well as the hits. It cannot be edited or deleted, and it is the same record in every group you
 play in.
 
-## Results and challenges
+## Results and disputes
 
-- The league host enters the result of each match.
-- For 24 hours after a result is entered, any league member can challenge it by giving the score
-  they say is right.
-- The host then confirms the result or corrects it. In this first version the host has the final
-  say.
-- A challenge is never hidden. It stays on the match page for good, with what was challenged and
-  how the host answered, so a host who enters a wrong result is seen doing it.
+- The result of each match comes from a live scores feed. Kickoff's robot records it on X Layer
+  once the feed has given the same final score twice, five minutes apart.
+- Any player can dispute a result by giving the score they say is right. A dispute is on time if
+  it comes within 24 hours of the result. How one is sent is in [PROTOCOL.md](PROTOCOL.md).
+- A dispute does not change a result by itself. Kickoff answers it by recording a corrected result
+  or by leaving the result as it is, and every result that was ever recorded stays on X Layer.
+- A dispute is never hidden. It stays with its match for good, so a wrong result is seen by
+  everyone.
 
-This is the one place where Kickoff still relies on a person. A live results feed is meant to
-replace host-entered results later, without changing anything else in these rules.
+The feed is the one thing taken on trust here. X Layer proves what was recorded and when, not that
+the feed was right.
 
 ## Free to play
 
 Kickoff is a prediction game. Players predict, and it costs nothing to make a prediction. Prizes, where a
-league has them, are paid for by the brand or community running the league.
+group has them, are paid for by the brand or community running the group.

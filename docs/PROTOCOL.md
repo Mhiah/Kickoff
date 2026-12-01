@@ -175,7 +175,7 @@ Anyone who does this gets the same table. The rules of the game are in [RULES.md
 - **A league decides when to publish the openings file.** Until it does, the chain alone shows
   that a bundle was locked, but not who is in it. A player can publish their own opening without
   waiting for the league.
-- **Results are entered by the league.** They are checked for being possible, not for being true.
+- **Results are recorded by the league from a live scores feed.** They are checked for being possible, not for being true.
   A wrong result is visible to everyone, and so is every challenge to it.
 - **Kickoff's fetcher asks two nodes.** Every message is checked against the mailbox's fingerprint.
   What a node says the mailbox and the site store hold is read from one node and asked for again

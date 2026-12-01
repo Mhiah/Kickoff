@@ -555,99 +555,36 @@ PUBLISH SITE, and a check that reads every file back).
 
 ## Honest limits
 
-- **It is new.** Kickoff went live on 24 November 2026. A week in, 15 players have used it on real
-  matches ([Traction](#traction)). It has not been tried with a large crowd.
-- **One robot does the locking.** If it is late for a match, or its wallet has run dry, that
-  match's predictions are not locked and nobody scores for it. The robot warns before its wallet runs
-  low, but nothing stands in for it if it stops.
-- **A player is a key kept in the browser.** If the browser's saved data is cleared on the only
-  phone that holds it, the player is gone. Two things guard against that. A one-time code carries
-  the key to another phone, after which both are the same player. And a linked wallet brings a
-  player's groups back on a new phone, though a wallet, once linked, cannot be swapped for another.
-  What the code does not do: Kickoff's server holds the copy of the key for up to ten minutes,
-  locked with the code and never given the code, and hands it over once. Anyone who is shown the
-  code in those ten minutes can become that player. And a server set on it could try every code
-  against the copy it holds, which would gain it nothing it cannot already do, because it is the
-  server that checks a player's signature in the first place.
-- **The feeds are on free plans.** That is enough for Kickoff as it is today: free to play, with a
-  handful of requests an hour. Either feed can end a free account, and the football feed's terms do
-  not say whether the free plan covers a product that earns money. That has to be settled with its
-  owner, or a paid plan taken, before a brand pays for a group.
-- **A result is the feed's word.** Kickoff checks that it is a result that can happen, not that it
-  is true. A final score is recorded only once the feed has given the same one twice, five minutes
-  apart, because a feed can call a match finished and correct the score a moment later. If the feed
-  changes a result after that, Kickoff keeps the first and the robot opens a note for a person.
-  That is also why any player can dispute a result, and why a dispute can never be hidden.
+- **It is new.** Live since 24 November 2026, with 15 players so far ([Traction](#traction)). It
+  has not been tried with a large crowd.
+- **One robot does the locking.** If it is late, or its wallet runs dry, that match is not locked
+  and nobody scores for it.
+- **A player is a key kept in the browser.** Clear the browser's saved data on the only phone that
+  holds it and the player is gone, unless it was moved with a one-time code or a wallet was linked.
+- **Sealed predictions pass through Kickoff's server.** It cannot read, change or add a prediction,
+  but it could leave one out. The phone keeps a signed note that proves the prediction was handed
+  in on time.
+- **Kickoff's robot could read a prediction early, and you are trusting it not to.** It holds a
+  locked copy so it can open your prediction for you after kickoff. X Layer still stops anyone
+  changing a prediction once it is locked.
 - **When a player joined is Kickoff's word.** Players level on points are ordered by who joined
-  first. Joining happens on Kickoff, not on X Layer, so that time cannot prove itself the way a
-  prediction does. It is published on X Layer with each match's opened predictions, where anyone can read it.
-- **Sealed predictions pass through Kickoff's server.** A player does not need a wallet, so the server gathers
-  the fingerprints and Kickoff locks them. The server cannot read a prediction before kickoff and cannot
-  change one or add one afterwards, but it could leave one out. It cannot do that quietly: the
-  server signs a note for every sealed prediction it takes, the phone checks the signature and
-  keeps the note, and a player left out of a bundle holds Kickoff's own signature that the
-  prediction was handed in on time. Three things this does not do yet. The note is kept in the
-  browser's storage, and there is no button to copy it out. A player who changed their prediction
-  holds a truly signed note for the earlier one as well, and Kickoff's only answer to that is the
-  bundle, which holds the later one. And the key the server signs with is vouched for by this
-  repository and the website, not yet announced from Kickoff's account on X Layer.
-- **Kickoff's robot could read a prediction early, and you are trusting it not to.** So that nobody
-  has to come back after a match, each prediction travels with a copy locked to the robot's key. The
-  server refuses to hand those copies over before kickoff, and the server and the robot's key are
-  kept in two different places. But both are run by Kickoff, so this is a promise Kickoff keeps, not
-  one X Layer enforces. What X Layer does enforce is unchanged: no prediction can be added or changed
-  after it is locked, by a player or by Kickoff, and no other player can see yours before kickoff.
-- **A prediction made before locked copies existed still lives only on its phone.** That is two
-  predictions, both from 25 November 2026. Every prediction made since opens by itself, even if the
-  phone is lost.
-- **One early result was recorded wrong, and is corrected by hand.** On 25 November 2026 the feed
-  called Sporting CP v Man United finished at 2 – 3, then took a goal back: it ended 2 – 2. Nobody
-  had predicted it, so no points were affected. Since 26 November a final score is recorded only
-  once the feed has said it twice. The robot still never changes a recorded result by itself: it
-  opens a note, and a person can put right a match that was never locked with the "Correct a
-  result" action, which keeps what was first recorded.
-- **A brand's group has been tested with 300 players, not 5,000.** The server keeps the
-  leaderboard of everyone as one list and fetches it whole each time someone looks. With thousands
-  of people playing at once, the free database plan Kickoff runs on would not carry that.
-- **Kickoff does not hold or pay prizes.** Whoever started a brand's group pays each winner's
-  linked wallet themselves. Kickoff's robot reads each payment on X Layer and the group shows it,
-  or shows that the winner has not been paid. It cannot make anyone pay. Anyone can start a
-  brand's group and type any brand's name: Kickoff does not check it. A winner's wallet becomes
-  public with the payment, as any payment on X Layer is.
-- **No real prize has been paid through Kickoff yet.** Reading a payment is tested against
-  stand-in X Layer nodes, with fake tokens, short payments, old payments and payments to the wrong
-  wallet all refused. It has not yet read a real USDT or USDC payment on the live network.
-- **A group Kickoff starts itself** (with the "Make a brand group" action) has a prize that is
-  only a line of words and one winner. Its payment is recorded by hand with the "Record a prize"
-  action, and a person checks which token was paid.
-- **The Check tab checks your group.** It confirms your group's points and their order against
-  X Layer. For a brand's group that is the top twenty and you. The leaderboard of everyone can be rebuilt with the command above, but the website does
-  not check it for you.
-- **Kickoff's circuits sit on someone else's processor.** They are published and cannot be changed
-  or removed. But publishing a new circuit there depends on that processor still selling
-  transistors.
-- **The copy of the website on X Layer still needs Kickoff's server to play.** Its pages come from
-  X Layer, but groups, names and sealed predictions go through the same server as the other
-  address. It is also a copy: after the site changes, it shows the older pages until the changed
-  files are sent again.
-- **The leaderboard reader asks two X Layer nodes, and both have to agree.** Every message is
-  checked against the mailbox's own fingerprint. What the mailbox and the site store hold is read
-  from one node (OKX's, rpc.xlayer.tech) and asked for again from a second run by somebody else
-  (dRPC's, xlayer.drpc.org), at the same block, and any difference stops everything. That protects
-  against one node being wrong or lying. It does not protect against both being wrong in the same
-  way. If the second node is not answering, the record is read from the first alone. The Check tab
-  does not say how many nodes it asked: the one-command rebuild does. If the two disagree, the Check
-  tab shows nothing new and says X Layer could not be reached just now.
-- **The free feeds have edges.** The football plan gives scores after a delay, which is fine for
-  final results. It does not cover the Europa League. The WNBA is out of season, so it shows no games until its next season starts.
-- **The feed's saved test examples are built from the feeds' documentation,** not captured from
-  them. The live run saved the real answers, and adding those to the tests is still to do.
-- **The 90-minute rule is tested against the feed's documented examples.** No test uses an answer
-  saved from a real finished football match yet.
-- **Parts of [docs/RULES.md](docs/RULES.md) and [docs/PROTOCOL.md](docs/PROTOCOL.md) still describe
-  a league run by a host** who adds matches and enters results. The rules for points and for what
-  counts on chain are unchanged, but the wording will be brought up to date with the server and
-  the robot.
+  first, and that time is not proven on X Layer the way a prediction is.
+- **A result is the feed's word.** Kickoff records a final score only after the feed has given it
+  twice. Any player can dispute a result, and a dispute can never be hidden.
+- **The feeds are on free plans.** Enough for today. Either feed can end a free account, and the
+  football one does not say whether its free plan covers a product that earns money.
+- **The free feeds have edges.** Scores arrive after a delay, there is no Europa League, and the
+  WNBA shows no games until its next season.
+- **A brand's group has been tested with 300 players, not 5,000.** The free database plan Kickoff
+  runs on would not carry thousands playing at once.
+- **The Check tab checks your group.** The leaderboard of everyone can be rebuilt with one command,
+  but the website does not check it for you.
+- **Kickoff's circuits sit on someone else's processor.** They cannot be changed or removed, but
+  adding a new one depends on that processor.
+- **The copy of the website on X Layer still needs Kickoff's server to play.** It also shows older
+  pages until the changed files are sent again.
+- **The leaderboard reader asks two X Layer nodes, and both have to agree.** That guards against
+  one being wrong, not both.
 - **TAP-12 is still a draft.** The standard Kickoff builds on may change.
 
 ## Try it yourself
