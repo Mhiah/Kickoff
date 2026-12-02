@@ -1,6 +1,7 @@
 // A football match as three predictions on one screen: the result, goal goal and the exact score.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import { COMPETITIONS, SAMPLE_LEAGUE, sampleFixtures } from "../data/sample.js";
 import { FOOTBALL_MARKETS, GOAL_GOAL, RESULT, SCORE } from "../engine/picks.js";
@@ -127,4 +128,20 @@ test("once predictions have closed, the three can be seen and not changed", asyn
   const other = await ctxAt(ctx.fixtures["ars-che"].kickoff - CLOSES_BEFORE);
   assert.match(pick("ars-che", other).html, /Predictions for this match have closed\./);
   assert.equal(await matchIdOf(SAMPLE_LEAGUE, late.fixtures["ars-che"], COMPETITIONS), late.matchIds["ars-che"]);
+});
+
+test("on the three Result buttons a team's name with a long word is marked to be written smaller, so it stays on one line on a phone", async () => {
+  const ctx = await ctxAt(NOW);
+  // The same match with a long name at home and two short words away.
+  const fixtures = Object.fromEntries(Object.entries(ctx.fixtures).map(([id, f]) => [id, f.home === "Arsenal" ? { ...f, home: "Nottingham", away: "Man City" } : f]));
+  const html = pick("ars-che", { ...ctx, fixtures }).html;
+  assert.match(html, /<button type="button" class="choice w2" data-result="home" aria-pressed="false">Nottingham<small>win<\/small><\/button>/);
+  assert.match(html, /<button type="button" class="choice" data-result="draw"/);
+  // Two short words break at the space by themselves, so they are left at full size.
+  assert.match(html, /<button type="button" class="choice" data-result="away" aria-pressed="false">Man City<small>win<\/small><\/button>/);
+  // A very long word is written smaller still, and the sizes are only for a narrow screen.
+  const longer = Object.fromEntries(Object.entries(ctx.fixtures).map(([id, f]) => [id, f.home === "Arsenal" ? { ...f, home: "Wolverhampton" } : f]));
+  assert.match(pick("ars-che", { ...ctx, fixtures: longer }).html, /class="choice w3" data-result="home"/);
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /@media \(max-width: 560px\) \{\s*\.choices\.three \.choice\.w2 \{ font-size: 14\.5px; \}/);
 });

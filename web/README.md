@@ -3,28 +3,27 @@
 The Kickoff website.
 
 > [!NOTE]
-> **What is here:** every screen, in light and dark, for a phone and for a computer. Making a pick
-> is real: pressing "Seal my pick" seals it on your own device with the picks engine, and keeps the
-> pick and its secret there. **Groups are real too:** the group screen talks to Kickoff's server, so
-> starting a group gives a real code and a friend can join with it from their own phone.
-> **Ready, but waiting for real matches:** for a real match the phone sends the pick's fingerprint to
-> the server, checks its receipt once picks are locked, and opens the pick after kickoff.
-> **Not here yet:** real matches. Until the robot puts them on the server's list the site shows
-> made-up ones, and a pick for one of those stays on the phone. The table and results are invented
-> too. Each of those screens says so at its foot.
+> **Live** at <https://kick0ff.com>, with real matches, and kept as a copy on X Layer at
+> <https://5-2-409.tapekit.org>. Every screen works in light and dark, on a phone and on a
+> computer. A prediction is sealed on the player's own device, sent to Kickoff's server with a
+> locked copy that only Kickoff's robot can open after kickoff, locked on X Layer before the match
+> starts, and opened and scored afterwards without the player coming back.
+> A copy of the site that has never had a real match on its list shows made-up ones, and says so at
+> the foot of each of those screens.
 
 ## The screens
 
 | Screen | Address | What it shows |
 | --- | --- | --- |
-| Home | `#/` | What Kickoff is, the competitions, how a match goes |
-| League | `#/league` | This week's matches, the group's table, the matches already played |
-| Make a pick | `#/pick/<match>` | A score to set for football, a winner and a margin for basketball |
-| Match | `#/match/<match>` | What everyone said, the result, and any dispute |
-| My record | `#/record` | One player's picks and points |
-| Check it yourself | `#/check` | When each set of picks was sealed, what was refused, and how to rebuild the table |
+| First page | `#/` for someone new | One box for a name. If the name already plays, the box changes to ask for the code from their other device |
+| Home | `#/` | Three ways to play: Solo prediction, Join with a code, Start a group |
+| League | `#/league` | The player's own numbers, this week's matches, the Leaderboard of everyone and of their group, and the matches already played |
+| Make a prediction | `#/pick/<match>` | Football: the result, Goal Goal and the exact score. Basketball: the winner and by how much. Opened from a brand, it stays on the Brand tab |
+| Match | `#/match/<match>` | What everyone said, the result, and the points |
+| My record | `#/record` | One player's predictions and points, and the way to another device |
+| Check | `#/check` | What X Layer holds, read by the browser itself: each lock, each result, and the Leaderboard rebuilt from them |
 | Group | `#/group` | A group of friends. Start one or join one with a code. Then: the invite code, the competitions the group plays, the players |
-| Brand | `#/brand` | A brand's group, apart from everything else. Join one with its code or start one. Then: its prize and when it closes, its own matches, its own leaderboard, and the code to copy |
+| Brand | `#/brand` | A brand's group, apart from everything else. Join one with its code or start one. Then: its prize and when it closes, its own matches, its own Leaderboard, and the code to copy |
 
 ## The look
 
@@ -39,36 +38,40 @@ The Kickoff website.
   blue for the Champions League, yellow for the NBA, orange for the WNBA. Red is used only for
   things that were refused.
 
-## Making a pick
+## Making a prediction
 
-1. The first time someone picks, their device makes its own player id: 32 random bytes. There is no
-   sign-up and no wallet.
-2. Pressing "Seal my pick" works out the pick's fingerprint with the picks engine, using a fresh
-   32-byte secret. The fingerprint covers the match, the player and the pick, as
+1. The first time someone plays, their device makes its own key. The player id comes from that key.
+   There is no sign-up. A wallet is optional: a player can link one, and in a brand's group they
+   link their OKX wallet so a prize can be paid into it on X Layer.
+2. Pressing "Seal my predictions" works out each prediction's fingerprint with the engine, using a
+   fresh 32-byte secret. The fingerprint covers the match, the player and the prediction, as
    [engine/README.md](../engine/README.md) sets out.
-3. The pick, the secret and the fingerprint are kept in that browser's own storage. Nothing is sent
-   anywhere.
-4. The pick screen then shows the player their own pick and the start of its fingerprint, which is
-   all anyone else would see before kickoff. The league screen marks the match as sealed.
+3. The prediction, the secret and the fingerprint are kept in that browser's own storage. The
+   fingerprint goes to Kickoff's server, with a copy of the prediction locked so that only
+   Kickoff's robot can open it, and only after kickoff. The server signs a short note saying it
+   took the prediction, and the phone keeps that note.
+4. The screen then shows the player their own prediction. Nobody else can see it before kickoff.
+   The match is marked as sealed on the list.
 
-A pick can be changed until picks close, ten minutes before the start. Changing it seals it again
-with a new secret, so the same pick sealed twice does not look the same from outside.
+A prediction can be changed until predictions close, ten minutes before the start. Changing it
+seals it again with a new secret, so the same prediction sealed twice does not look the same from
+outside.
 
 **What to know:**
 
-- **The pick lives in the browser's storage.** If that is cleared, this phone can no longer open
-  it. A pick that reached Kickoff is still opened by Kickoff's robot after kickoff, and a player
-  who moved to another phone with a one-time code has the pick there too.
-- **Private browsing may keep nothing.** The pick then lasts for the visit only, and the pick
+- **The prediction lives in the browser's storage.** If that is cleared, this phone can no longer
+  open it. A prediction that reached Kickoff is still opened by Kickoff's robot after kickoff, and
+  a player who moved to another device with a one-time code has the prediction there too.
+- **Private browsing may keep nothing.** The prediction then lasts for the visit only, and the
   screen says so.
 - **A match's id is made from its facts,** kickoff time included. If a match moves, it is a
-  different match, and a pick sealed for the old one does not count for the new one.
+  different match, and a prediction sealed for the old one does not count for the new one.
 
 ## How it is built
 
 Plain files that a browser runs as they are: no framework, no build step, nothing to install, and
 nothing loaded from anywhere else. That keeps the site small enough to publish on chain through
-TapeOut's site store later, where every file has to stand on its own.
+TapeOut's site store, where every file has to stand on its own. It is published there.
 
 Each screen is a plain function that returns HTML as text, so the screens can be drawn and checked
 without a browser.
@@ -84,19 +87,24 @@ hand. A test fails if it differs from the engine by a single byte.
 | `theme.js` | Light or dark, decided before the page is drawn so there is no flash |
 | `app.js` | Which screen to show, and what the buttons do |
 | `screens.js` | The screens |
-| `lib/picks.js` | Sealing a pick on the device and keeping it there |
+| `lib/picks.js` | Sealing a prediction on the device and keeping it there |
 | `lib/device.js` | This device's own key, and the player id made from it |
 | `lib/server.js` | Talking to Kickoff's server, with everything signed by the device's key |
 | `lib/fixtures.js` | The matches to predict: real ones from the server. Made-up ones only until the list first has a real match, and never for a player in a real group |
-| `lib/sync.js` | Carrying a sealed pick through: sent, receipt checked, opened after kickoff |
-| `lib/move.js` | Moving a player to another phone with a one-time code |
+| `lib/sync.js` | Carrying a sealed prediction through: sent, receipt checked, opened after kickoff |
+| `lib/move.js` | Moving a player to another device with a one-time code |
+| `lib/moved.js` | Carrying a player from Kickoff's first address to kick0ff.com |
+| `lib/wallet.js` | Linking a wallet to a player. Nobody has to |
+| `lib/prize.js` | A brand's group and its prize, checked on the phone before it is sent |
+| `lib/chain.js` | What X Layer holds about Kickoff, read by the browser for the Check tab |
+| `lib/table.js` | The Leaderboards, as Kickoff's server last worked them out |
 | `lib/card.js` | The card of a finished match, drawn in the browser and saved as a picture |
 | `lib/groups.js` | The groups this device plays in, kept on the device so they show at once and offline |
 | `config.js` | Where Kickoff's server is |
-| `lib/time.js` | Times as the screens show them, and when picks close |
+| `lib/time.js` | Times as the screens show them, and when predictions close |
 | `lib/html.js` | Small pieces every screen uses: the mark, the switch, the time stamp |
-| `lib/standings.js` | Turning picks into a table, with shared places |
-| `engine/` | The copy of the picks engine's code for sealing, for a device's key, and for checking a receipt |
+| `lib/standings.js` | Turning predictions into a Leaderboard, with shared places |
+| `engine/` | The copy of the engine's code for sealing, for a device's key, for checking a receipt, and for reading X Layer |
 | `scripts/sync-engine.js` | Makes that copy |
 | `data/sample.js` | The made-up data |
 | `fonts/` | Gelasio and its licence |
@@ -112,8 +120,8 @@ node server/bin/dev.js --matches
 ```
 
 Then open `http://localhost:8787` in a browser. `--matches` puts a few made-up matches on the
-server's list, the first closing in five minutes, so a pick can be followed all the way: sent,
-closed, and (after the robot's part is done by hand) locked.
+server's list, the first closing in five minutes, so a prediction can be followed all the way:
+sent, closed, and (after the robot's part is done by hand) locked.
 
 ## No sign-up, and a wallet is optional
 
@@ -121,10 +129,10 @@ The first time someone plays, their phone makes its own key and keeps the privat
 browser. That key is the player. Everything the phone sends to Kickoff is signed with it.
 
 If the browser's saved data is cleared on the only phone holding the key, Kickoff no longer knows
-who the player is. A one-time code carries the key to another phone (`lib/move.js`): the first
-phone locks a copy with the code and leaves it with the server, and the other phone, given the
-code, collects it and unlocks it. The server is never given the code. From then on both phones
-are the same player.
+who the player is. A one-time code carries the key to another device (`lib/move.js`): the first
+locks a copy with the code and leaves it with the server, and the other, given the code, collects
+it and unlocks it. The server is never given the code. From then on both are the same player. This
+is also how a player carries on inside a wallet app's own browser.
 
 ## Run the checks
 
@@ -134,9 +142,9 @@ You need Node 22 or newer. Nothing to install.
 node --test "web/test/*.test.js"
 ```
 
-They confirm every screen draws with nothing missing, the made-up data agrees with itself, names are
-made safe before they go on a page, the table's shared places are right, the styles contain no
-gradient, and every screen carries the light and dark switch.
+There are 147 of them. They confirm every screen draws with nothing missing, the made-up data
+agrees with itself, names are made safe before they go on a page, the Leaderboard's shared places
+are right, the styles contain no gradient, and every screen carries the light and dark switch.
 
 For groups, they run the website's code against the real server's code, in memory: a group is
 started on one phone and joined from another, a refused join shows the server's own words, only
@@ -144,16 +152,18 @@ whoever started a group can change what it plays, a group plays at least one com
 private half of the key is never sent, and a phone that is offline shows what it last saw and
 says so.
 
-For a pick's journey, they follow one from a phone through the server: only the fingerprint is
-sent before kickoff, a changed pick is the one that gets locked, an offline phone waits and says
-so, a pick that never got through is marked as not counting, and if a changed pick never gets
-through, the earlier one that did is kept so it can still be opened. Three of them have the
-server cheat: it leaves a pick out, or hands back a receipt that does not prove the pick. The
-phone notices each time and says so. Four more have it take a pick without properly signing for
-it, and one leaves a pick out after signing: the phone is left holding Kickoff's signature. A match is only shown if the phone works out the same id
-for it that the server gave.
+For a prediction's journey, they follow one from a phone through the server: only the fingerprint
+and the locked copy are sent before kickoff, a changed prediction is the one that gets locked, an
+offline phone waits and says so, a prediction that never got through is marked as not counting,
+and if a changed prediction never gets through, the earlier one that did is kept so it can still
+be opened. Three of them have the server cheat: it leaves a prediction out, or hands back a
+receipt that does not prove it. The phone notices each time and says so. Four more have it take a
+prediction without properly signing for it, and one leaves a prediction out after signing: the
+phone is left holding Kickoff's signature. A match is only shown if the phone works out the same
+id for it that the server gave.
 
-For picks, they confirm the fingerprint is exactly the one the engine works out from the same
-facts, a pick that cannot happen is refused, picks close ten minutes before the start to the
-second, changing a pick gives it a new secret, picks survive the browser being reopened, damaged or
-refused storage does not crash anything, and the secret is never put on a page.
+For sealing, they confirm the fingerprint is exactly the one the engine works out from the same
+facts, a prediction that cannot happen is refused, predictions close ten minutes before the start
+to the second, changing a prediction gives it a new secret, predictions survive the browser being
+reopened, damaged or refused storage does not crash anything, and the secret is never put on a
+page.

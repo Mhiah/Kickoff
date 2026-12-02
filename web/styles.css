@@ -296,6 +296,13 @@ body.public .tabs { display: none; }
 .market + .market { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--hair); }
 .choices.three { grid-template-columns: repeat(3, 1fr); }
 .choice { overflow-wrap: anywhere; }
+/* Three buttons side by side are narrow on a phone. A team's name with a long word in it is written
+   a little smaller there, so "Nottingham" stays one word on one line. */
+@media (max-width: 560px) {
+  .choices.three .choice.w2 { font-size: 14.5px; }
+  .choices.three .choice.w3 { font-size: 12.5px; }
+  .choices.three .choice.w2 small, .choices.three .choice.w3 small { font-size: 13.5px; }
+}
 [data-clear-score] { margin-top: 6px; }
 .said-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; }
 .said-row + .said-row { border-top: 1px solid var(--hair); }

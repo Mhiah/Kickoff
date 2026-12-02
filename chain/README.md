@@ -5,8 +5,9 @@ mainnet. Nothing in this folder sends anything to the real network, and nothing 
 
 > [!NOTE]
 > A rehearsal shows that the real TapeOut contracts accept Kickoff's circuits and give the right
-> answers. It does **not** mean the circuits are published. That happens later, from a real wallet,
-> and the addresses will be listed in the main README when it does.
+> answers, at no cost. The circuits themselves have since been published on X Layer from a real
+> wallet: where they are is in the main README, under
+> [Live on X Layer](../README.md#live-on-x-layer).
 
 ## Why a private copy
 

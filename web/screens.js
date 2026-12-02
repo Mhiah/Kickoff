@@ -463,12 +463,21 @@ const QUESTIONS = { [RESULT]: "How does it end?", [GOAL_GOAL]: "Do both teams sc
 const pointWords = (sport) => `${pointsFor(sport)} ${pointsFor(sport) === 1 ? "point" : "points"}`;
 
 /** The controls for one of a football match's three predictions. `entry` is what was sealed before, if anything. */
+/**
+ * A team's name on one of three buttons side by side. On a phone a button is narrow, so a name
+ * with a long word in it is written a little smaller, where it would otherwise break in two.
+ */
+const wordSize = (name) => {
+  const longest = Math.max(...String(name).split(/\s+/).map((word) => word.length));
+  return longest > 11 ? " w3" : longest > 8 ? " w2" : "";
+};
+
 function marketControls(sport, f, entry) {
   const head = `<h3>${MARKETS[sport]}<small>${pointWords(sport)}</small></h3><p class="ask">${QUESTIONS[sport]}</p>`;
   if (sport === RESULT) {
     const said = entry?.pick.result;
-    const one = (value, words, small) => `<button type="button" class="choice" data-result="${value}" aria-pressed="${said === value}">${words}<small>${small}</small></button>`;
-    return `${head}<div class="choices three" role="group" aria-label="How does it end" data-optional>${one("home", esc(f.home), "win")}${one("draw", "Draw", "level")}${one("away", esc(f.away), "win")}</div>`;
+    const one = (value, words, small, size = "") => `<button type="button" class="choice${size}" data-result="${value}" aria-pressed="${said === value}">${words}<small>${small}</small></button>`;
+    return `${head}<div class="choices three" role="group" aria-label="How does it end" data-optional>${one("home", esc(f.home), "win", wordSize(f.home))}${one("draw", "Draw", "level")}${one("away", esc(f.away), "win", wordSize(f.away))}</div>`;
   }
   if (sport === GOAL_GOAL) {
     const said = entry ? (entry.pick.both ? "yes" : "no") : null;

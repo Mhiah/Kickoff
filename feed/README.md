@@ -5,10 +5,9 @@ type them in.
 
 > [!NOTE]
 > **What is here:** readers for both feeds, the rules for turning a feed's result into a Kickoff
-> result, a command that prints a week's fixtures, and 22 tests that run against saved examples
-> with no key. It has been run live against the real feeds, and it worked.
-> **Not here yet:** anything that puts these matches on the website or on X Layer. That is the
-> server and the robot, which come next.
+> result, a command that prints a week's fixtures, and 24 tests that run against saved examples
+> with no key. It runs live: Kickoff's robot uses it every half hour to keep the list of matches
+> on the website in step with the real feeds ([robot/README.md](../robot/README.md)).
 
 ## What it covers
 
