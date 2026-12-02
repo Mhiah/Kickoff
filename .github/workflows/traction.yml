@@ -1,0 +1,80 @@
+# Kickoff's traction, counted once a day.
+#
+# It reads Kickoff's record on X Layer from two nodes run by different people, which have to
+# agree, and counts: the players, all their points added together, and the games they have
+# predicted, split into football and basketball. It asks the website for one more number, how many
+# players are on the Leaderboard, because names are kept by Kickoff's server and not on chain.
+#
+# Then it rewrites the Traction part of README.md and adds the day's line to docs/TRACTION.md.
+# Nothing else in the repository is touched. If a node or the website does not answer, nothing is
+# written and yesterday's numbers stay until the next run.
+#
+# It only reads. It uses no key and no wallet, and costs nothing.
+#
+# By itself it runs once a day, at about 07:10 UTC, when the night's basketball has been scored.
+# GitHub's timer can be late. It can also be started by hand with "Run workflow":
+#
+#   look    count and print the numbers on the run's page. Nothing is written.
+#   write   count, and write them into the README and the record.
+name: Traction
+
+on:
+  schedule:
+    - cron: "10 7 * * *"
+  workflow_dispatch:
+    inputs:
+      step:
+        description: "look = only count and print. write = also put the numbers in the README"
+        type: choice
+        options:
+          - look
+          - write
+        default: look
+
+# It saves the two files it rewrites, so it may write to the repository. Nothing else may.
+permissions:
+  contents: write
+
+# Never two at once.
+concurrency:
+  group: traction
+  cancel-in-progress: false
+
+jobs:
+  count:
+    name: "Traction: ${{ github.event_name == 'schedule' && 'write' || inputs.step }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WRITE: ${{ (github.event_name == 'schedule' || inputs.step == 'write') && 'yes' || 'no' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Count
+        run: |
+          if [ "$WRITE" = "yes" ]; then
+            node engine/bin/traction.js --write
+          else
+            node engine/bin/traction.js
+          fi
+
+      - name: Save the day
+        if: env.WRITE == 'yes'
+        run: |
+          if git diff --quiet -- README.md docs/TRACTION.md; then
+            echo "The numbers are the same as the last time. Nothing to save."
+            exit 0
+          fi
+          # Saved under the repository owner's name, like every other change here.
+          git config user.name "Mhiah"
+          git config user.email "192190660+Mhiah@users.noreply.github.com"
+          git add README.md docs/TRACTION.md
+          git commit -m "Traction: $(date -u +'%-d %B %Y')"
+          # If something else was pushed while this ran, go on top of it.
+          git pull --rebase origin main
+          git push origin HEAD:main

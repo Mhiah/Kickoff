@@ -127,6 +127,7 @@ Anyone may ask:
 | --- | --- |
 | `GET /api/fixtures` | Every match on Kickoff's list |
 | `GET /api/key` | The public key the server signs with. Safe to show to anyone |
+| `GET /api/numbers` | How many players are on the leaderboard, and all their points added together. No names |
 | `GET /api/groups/<code>` | A group and its members |
 | `GET /api/matches/<match>` | How many picks are in. After the start: who sealed one, and the picks that have been opened |
 | `GET /api/matches/<match>/receipt/<player>` | A player's proof their sealed pick was locked |

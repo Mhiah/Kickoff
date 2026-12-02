@@ -923,6 +923,17 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
     // ---------------------------------------------------------------- tables
 
     /**
+     * Kickoff in two numbers, for anyone who asks: how many players are on the leaderboard, and
+     * all their points added up. No names and no ids. A name can be taken only once, so each
+     * name on the leaderboard is one player, counted once.
+     * @returns { players, points }
+     */
+    async numbers() {
+      const rows = await everyone();
+      return { players: rows.length, points: rows.reduce((sum, row) => sum + row.points, 0) };
+    },
+
+    /**
      * What a player's League screen shows.
      * @param code  the group they are looking at, if any
      * @returns {

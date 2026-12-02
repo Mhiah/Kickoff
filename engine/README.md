@@ -302,6 +302,7 @@ npm test
 | `src/reader.js` | Reading a league back from its inbox, and deciding what to believe |
 | `src/openings.js` | The published file of opened picks |
 | `src/league.js` | From the chain to the table in one step |
+| `src/traction.js` | Kickoff's traction counted from that record: players, total points, and predictions by sport |
 | `src/xlayer.js` | Fetching a league's inbox and its opened picks from an X Layer node |
 | `src/identity.js` | A device's own key, the player id made from it, and signing and checking what a device sends |
 | `src/keccak.js` | Keccak-256, the fingerprint the mailbox uses, written out with nothing to install |
@@ -310,6 +311,7 @@ npm test
 | `src/index.js` | Everything, in one place to import from |
 | `bin/table.js` | The command that prints a league's table from X Layer |
 | `bin/taken.js` | The command that checks a signed note |
+| `bin/traction.js` | The command that counts Kickoff's traction from X Layer, and writes it into the README once a day |
 | `scripts/season-on-chain.js` | The season rehearsal on a private copy of X Layer |
 | `scripts/vectors.js` | Plays out a small fixed league and writes down every value, for the chain rehearsal to check |
 | `vectors/league.json` | Those values. Made by the script, not by hand. |

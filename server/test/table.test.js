@@ -131,6 +131,16 @@ test("everyone is numbered from 1 in the order they joined, until points say oth
   assert.deepEqual(t.you, { place: 2, points: 1, threes: 0, ones: 1, wrong: 0 });
   assert.equal(t.group, null, "no group was asked for");
   assert.deepEqual(t.everyone.rows[0], { place: 1, name: "Jerkson", threes: 1, ones: 0, points: 3, you: false });
+
+  // Anyone may ask for the two numbers: how many players, and their points added up. Nothing else.
+  assert.deepEqual((await s.get("/api/numbers")).body, { players: 3, points: 4 });
+});
+
+test("the two numbers anyone may ask for start at nothing", async () => {
+  const s = await serverWithFixtures();
+  const answer = await s.get("/api/numbers");
+  assert.equal(answer.status, 200);
+  assert.deepEqual(answer.body, { players: 0, points: 0 });
 });
 
 test("level on points, whoever joined Kickoff first is ahead. Nobody shares a place", async () => {

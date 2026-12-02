@@ -89,17 +89,57 @@ carry their player to another phone with a one-time code.
 
 ## Traction
 
-Read from the live site on 1 December 2026, seven days after going live on X Layer:
+Kickoff has been live on X Layer since 24 November 2026. Its traction is three numbers: the
+players, all their points added together, and the games they have predicted.
 
-- **15 players** on the leaderboard. Ten of them have had predictions locked on X Layer.
-- **19 real matches** played through Kickoff from start to finish: 2 Champions League, 7 Premier
-  League and 10 NBA.
-- **46 predictions** locked on X Layer before kickoff.
-- **Nobody has had to come back.** Since 27 November every locked prediction has been opened by
-  the robot and scored by itself, 44 so far.
+<!-- traction:start -->
+Counted by hand on **1 December 2026**. From the first run of the daily count, the numbers here
+are counted from X Layer by a job that runs by itself once a day.
+
+- **15 players** on the Leaderboard. Ten of them have had predictions locked on X Layer.
+- **46 games predicted**, on 19 real matches: 9 football and 10 basketball. Every one was locked
+  on X Layer before kickoff.
+- **44 predictions** have been opened by the robot and scored. No player had to come back for it.
+<!-- traction:end -->
+
+Along the way:
+
+- **Its own address** since 30 November 2026: <https://kick0ff.com>.
 - **One night, seven games:** players predicted all seven NBA games played overnight into
-  1 December, 19 predictions in all.
-- **Its own address** since 30 November: <https://kick0ff.com>.
+  1 December 2026.
+- **The first brand group with a prize** opened on 1 December 2026, hosted by Kickoff itself:
+  60 USDT for the top 3, closing on 3 December.
+
+### Verify these numbers
+
+Nothing below needs a wallet, an account or Kickoff's permission.
+
+1. **Count them yourself.** With Node 22 or newer, in this repository:
+
+   ```
+   node engine/bin/traction.js
+   ```
+
+   It reads Kickoff's record from two X Layer nodes run by different people, makes sure they
+   agree, and prints the same numbers. The points and the games predicted come from X Layer and
+   nothing else. It only reads.
+2. **See the players.** Open <https://kick0ff.com>, go to **League**, and press **Show more**
+   under the Leaderboard until it ends. Every player is there, with their points.
+   <https://www.kick0ff.com/api/numbers> gives the count as a number.
+3. **See it on X Layer.** Every lock and every result was sent by the robot's wallet, and each one
+   is dated:
+   [`0x37ffd5b3e27dd5ce04945559def00b66d5841fc1`](https://www.oklink.com/xlayer/address/0x37ffd5b3e27dd5ce04945559def00b66d5841fc1).
+4. **Watch it grow.** [docs/TRACTION.md](docs/TRACTION.md) gains one line a day, and this
+   repository's history shows the day each line was added.
+
+### How they are counted
+
+- **A player** is one name on the Leaderboard. A name can be taken only once on Kickoff, so no
+  player is counted twice. A player who links a wallet is one player on every device they use.
+- **Total points** are every player's points added together: 3 for each 3-point prediction and 1
+  for each 1-point prediction, worked out from X Layer with the published scoring rules.
+- **A game predicted** is one player's prediction on one match, counted once it is locked on
+  X Layer before kickoff. Predictions on matches still to come are not counted yet.
 
 ## How it reaches them
 
@@ -207,7 +247,7 @@ much costs half as much.
 | Live since | 24 November 2026. Going live cost 0.087878 OKB. |
 | First real predictions locked | 25 November 2026, 17:35 UTC. Champions League: Sabah FK v Barça and Slavia Praha v Villarreal, each locked 595 seconds before kickoff. Both results were recorded that evening (1 – 4 and 0 – 1). |
 | First real predictions opened and scored | 27 November 2026. Premier League: Nottingham v Chelsea, which ended 3 – 2. Three players' predictions were locked at 19:50 UTC, ten minutes before kickoff. The robot opened them during the match and they were scored when the result came in: 2 points each, for the result and goal goal. Nobody had to do anything after sealing. |
-| Real play so far | By 1 December 2026: 15 players on the leaderboard, and 19 real matches with predictions locked on X Layer before kickoff and scored. Two were Champions League, seven Premier League and ten NBA. 46 predictions were locked in all. The numbers are in [Traction](#traction). |
+| Real play so far | Counted from X Layer once a day: the players, their points and the games they have predicted are in [Traction](#traction), with the record of every day in [docs/TRACTION.md](docs/TRACTION.md). |
 | The website put on X Layer | 25 November 2026. 44 files, for 0.001581 OKB. |
 | Football's three scoring rules published | 26 November 2026, as circuits 9, 10 and 11, for 0.005905 OKB. |
 
@@ -283,10 +323,10 @@ through are an ordinary website, and the fixtures come from ordinary sports data
 | Football's three predictions | The three new circuits (result, goal goal, exact score) on every possible case with both evaluators, and through the engine, the server and the website's own tests | 67,072 cases, 0 wrong ([details](docs/CHECK-RESULTS.md)). Published on X Layer as circuits 9, 10 and 11 for 0.005905 OKB, against 0.005880 in fees that the free look gave |
 | The first three scoring circuits | Every possible case, four separate ways: Kickoff's own evaluator, TapeOut's official reference evaluator, the real TapeOut contracts, and the JavaScript reader the website uses | 65,728 cases, 0 wrong ([details](docs/CHECK-RESULTS.md)) |
 | The TapeOut parts | Five rehearsals and a fees report on a private copy of X Layer, against the real contracts: publishing circuits, an account and its mailbox, the on-chain site, and two whole seasons | All passed ([details](docs/REHEARSAL-RESULTS.md)) |
-| The prediction engine | 167 tests. Twenty-six try to cheat, and eight have an X Layer node lie about what is on chain, three of them in ways only a second node can catch | All pass; every cheat and every lie is refused ([details](engine/README.md)) |
+| The prediction engine | 177 tests. Twenty-six try to cheat, and eight have an X Layer node lie about what is on chain, three of them in ways only a second node can catch | All pass; every cheat and every lie is refused ([details](engine/README.md)) |
 | The website | 145 checks, many of them run against the real server's code, and clicked through in a browser in both light and dark | All pass ([details](web/README.md)) |
 | The fixtures feed | 24 tests against saved examples, and one live run against the real feeds | All pass; the live run fetched 82 real matches ([details](feed/README.md)) |
-| The server | 131 tests. They take a name somebody has, link a wallet that did not sign, send predictions in someone else's name, play old requests back, open a different prediction from the one sealed, and use the robot's addresses without its key. They also check that a match gives points only once it was locked on X Layer, that the server signs for every sealed prediction it takes, and that a one-time code for moving phones works once, runs out, and cannot be guessed at | All pass; every one is refused ([details](server/README.md)) |
+| The server | 132 tests. They take a name somebody has, link a wallet that did not sign, send predictions in someone else's name, play old requests back, open a different prediction from the one sealed, and use the robot's addresses without its key. They also check that a match gives points only once it was locked on X Layer, that the server signs for every sealed prediction it takes, and that a one-time code for moving phones works once, runs out, and cannot be guessed at | All pass; every one is refused ([details](server/README.md)) |
 | The robot | 104 tests, run against the server's own code: new matches, results, postponements, moved matches, a failing feed, where each key is sent, being on time for every lock, never writing twice, refusing a bundle that does not add up, a hundred players on one match, a lock it slept through, its notes when it needs a person, putting the website on X Layer, and going live without paying for anything twice | All pass ([details](robot/README.md)) |
 | The robot on a copy of X Layer | The robot's own code announcing, locking, recording results and publishing opened predictions through TapeOut's real contracts, signing with `cast`, then the leaderboard rebuilt from the chain alone | 11 of 11 checks passed on the first run ([rehearsal 6](docs/REHEARSAL-RESULTS.md)). It has grown since. The latest run has a hundred players who seal a prediction and never come back: the robot opens all hundred after kickoff and publishes them in 4 pieces. It also plays a football match as its three predictions, replaced on the list by the robot's own rules, locked, opened and scored, and read back from the chain as 5, 1 and 0 points. 28 of 28 checks pass |
 | What going live costs | Read from X Layer and measured on the private copy | About 0.09 OKB by the route that needs only one token ([details](docs/FEES.md)) |
@@ -304,16 +344,16 @@ results.
 | 1 | Project setup: this README, the folders, the licence | Done |
 | 2 | The scoring circuits, and the checker that tests every possible case | Done, and published on X Layer as circuits 6, 7 and 8, with football's three predictions as circuits 9, 10 and 11. |
 | 3 | Proving the TapeOut parts on a private copy of X Layer | Done. Rehearsals 1 to 4 and the fees report, 29 tests against the real contracts. |
-| 4 | The prediction engine and the leaderboard builder | Done, 167 tests, with a fifth rehearsal that plays a season on chain and reads it back. The reader asks two X Layer nodes, run by different people, and both have to agree. |
+| 4 | The prediction engine and the leaderboard builder | Done, 177 tests, with a fifth rehearsal that plays a season on chain and reads it back. The reader asks two X Layer nodes, run by different people, and both have to agree. |
 | 5 | The website's screens | Done, with real matches and real numbers. |
 | 6 | Sealing a prediction for real, on the player's own device | Done. |
 | 7 | The fixtures feed | Done, and running live against the real feeds. |
-| 8 | Kickoff's server: groups, names, and sealed predictions until they are locked | Done, 131 tests, and online with a real database. Groups of up to 30, one name for each player, signed requests, a signed note for every sealed prediction it takes, a one-time code to move a player to another phone, and points only for matches that were locked on X Layer. |
+| 8 | Kickoff's server: groups, names, and sealed predictions until they are locked | Done, 132 tests, and online with a real database. Groups of up to 30, one name for each player, signed requests, a signed note for every sealed prediction it takes, a one-time code to move a player to another phone, and points only for matches that were locked on X Layer. |
 | 9 | The robot: keeps the list of matches, locks predictions before kickoff and posts results on X Layer | Done and running live, 104 tests. After kickoff it opens every prediction from its locked copy, so no player has to come back. It publishes a match's opened predictions in as many pieces as they need, tells the server how each lock went, and opens a note when its wallet runs low or a lock was missed. |
 | 10 | Joining it up: real fixtures and real leaderboards on the website | Done. The League and My record screens show real numbers: a leaderboard of everyone who plays and one of your group, both numbered from 1, with every point worked out by the scoring circuits. The Check screen is read from X Layer by the player's own browser: it shows when each of your predictions was locked, works out the group's points from what is on chain, puts them beside Kickoff's own, and says whether the order is the same. |
 | 11 | Going live on X Layer: the circuits and Kickoff's account | Done on 24 November 2026. The switch was rehearsed on a private copy first: a look that says the cost and sends nothing, and a go that needs the words GO LIVE. |
 | 12 | The copy of the site on X Layer (DeWEB) | Done on 25 November 2026: <https://5-2-409.tapekit.org>. A look that is free, a go that needs the words PUBLISH SITE, and a check that reads every file back. |
-| 13 | A real test group with real people and real matches | Done. Real players have predicted real matches since 27 November 2026. By 1 December there were 15 players on the leaderboard and 19 matches with predictions locked on X Layer before kickoff and scored. The numbers are in [Traction](#traction). |
+| 13 | A real test group with real people and real matches | Done. Real players have predicted real matches since 27 November 2026. The numbers, counted from X Layer once a day, are in [Traction](#traction). |
 | 14 | Players with a wallet, groups run by brands, and prizes | Partly done. A player who has a wallet can link it, which costs nothing: on a new phone, linking the same wallet brings their groups back. Other players are told only that a wallet is linked, never which one. Groups run by brands are built: up to 5,000 players, started from the same "Start a group" screen as a group of friends by choosing the brand option, with the brand's name, a prize line and a leaderboard of the top twenty and you. A brand's group can have a last day: its leaderboard counts only its own matches, its top player then is the winner, and a prize the brand pays to the winner's linked wallet is read from X Layer and shown on the group. Kickoff holds no prize. |
 | 15 | Demo video and submission | The demo video is made: 2 minutes 34 seconds, filmed on a private copy that mirrors the live leaderboard and matches. The submission is being filled in. |
 | 16 | Football as three predictions: result, goal goal and the exact score | Built and tested: three new scoring circuits checked on every possible case, each prediction sealed, locked and scored by itself, one screen for all three, and the robot lists every football match that way. The three new circuits were published on X Layer on 26 November 2026 as circuits 9, 10 and 11. |
@@ -568,7 +608,7 @@ PUBLISH SITE, and a check that reads every file back).
 
 ## Honest limits
 
-- **It is new.** Live since 24 November 2026, with 15 players so far ([Traction](#traction)). It
+- **It is new.** Live since 24 November 2026 ([Traction](#traction) has today's numbers). It
   has not been tried with a large crowd.
 - **One robot does the locking.** If it is late, or its wallet runs dry, that match is not locked
   and nobody scores for it.
@@ -607,6 +647,7 @@ You need Node 22 or newer. The circuit check also needs Python 3. Nothing has to
 | To do this | Run this |
 | --- | --- |
 | Check the scoring circuits on every possible case | `python3 circuits/check.py` |
+| Count Kickoff's traction from X Layer | `node engine/bin/traction.js` |
 | Run the prediction engine's tests | `cd engine && npm test` |
 | Run the website's checks | `node --test "web/test/*.test.js"` |
 | See the website on your own computer, with groups working | `node server/bin/dev.js`, then open `http://localhost:8787` |

@@ -1,0 +1,31 @@
+# Traction, day by day
+
+Kickoff's traction is three numbers: the players, all their points added together, and the games
+they have predicted. Once a day a job counts them and adds a line here. It also rewrites the
+[Traction](../README.md#traction) part of the README.
+
+The points and the games predicted are counted from Kickoff's record on X Layer and nothing else.
+The job asks two X Layer nodes run by different people, and writes nothing unless they agree.
+The players on the Leaderboard are the website's own count, because names are kept by Kickoff's
+server and not on chain. A name can be taken only once, so no player is counted twice.
+
+Anyone can make the same count, with no wallet and no key:
+
+```
+node engine/bin/traction.js
+```
+
+| Day | Players on the Leaderboard | Players on X Layer | Total points | Games predicted | Football | Basketball | Matches |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+
+What each column means:
+
+- **Players on the Leaderboard:** every name on the Leaderboard on the website.
+- **Players on X Layer:** players who have had at least one prediction locked on X Layer.
+- **Total points:** every player's points added together.
+- **Games predicted:** every prediction locked on X Layer before kickoff, then the same split into
+  football and basketball.
+- **Matches:** real matches that had at least one prediction locked.
+
+Days are UTC. Before this record began, the count was made by hand: on 1 December 2026 there were
+15 players on the Leaderboard, and 46 games predicted on 19 real matches.

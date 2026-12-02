@@ -3,6 +3,7 @@
 //   Anyone may ask
 //     GET  /api/fixtures                         Kickoff's id on X Layer, and every match on its list
 //     GET  /api/key                              the public key the server signs with (safe to show to anyone)
+//     GET  /api/numbers                          how many players are on the leaderboard, and their points added up
 //     GET  /api/groups/<code>                    a group and its members
 //     GET  /api/matches/<match>                  how many picks are in; after kickoff, the opened picks
 //     GET  /api/matches/<match>/receipt/<player> a player's proof their sealed pick was locked
@@ -77,6 +78,7 @@ export function createHandler({ kickoff, now, adminKey = null }) {
 
   const routes = [
     ["GET", /^\/api\/fixtures$/, async () => ({ league: kickoff.league, fixtures: await kickoff.fixtures() })],
+    ["GET", /^\/api\/numbers$/, async () => kickoff.numbers()],
     ["GET", /^\/api\/key$/, async () => ({ key: kickoff.signingKey() })],
     ["GET", /^\/api\/groups\/([^/]+)$/, async (r, code) => kickoff.group({ code: decodeURIComponent(code), now: now() })],
     ["GET", /^\/api\/matches\/([0-9a-f]{64})$/, async (r, match) => kickoff.match({ now: now(), match })],
