@@ -107,13 +107,8 @@ Counted on **2 December 2026** by a job that runs by itself once a day. The reco
 - **166 predictions** have been opened by the robot and scored. No player had to come back for it.
 <!-- traction:end -->
 
-Along the way:
-
-- **Its own address** since 30 November 2026: <https://kick0ff.com>.
-- **One night, seven games:** players predicted all seven NBA games played overnight into
-  1 December 2026.
-- **The first brand group with a prize** opened on 1 December 2026, hosted by Kickoff itself:
-  60 USDT for the top 3, closing on 3 December.
+**The first brand group with a prize** opened on 1 December 2026, hosted by Kickoff itself:
+60 USDT for the top 3, closing on 3 December.
 
 ### Verify these numbers
 
