@@ -928,3 +928,53 @@ test("only a screen of Kickoff's own is carried in the address", () => {
   assert.equal(arriving("#/league"), null);
   assert.equal(arriving("#/arrive/short"), null);
 });
+
+test("a match stays on the list while it is being played, and leaves it the moment its result is in", async () => {
+  const online = await kickoffOnline();
+  const ada = await phone(online);
+  const look = async () => {
+    await ada.carry();
+    const c = await ada.ctx();
+    const html = league(null, c).html;
+    return { c, html, arsenal: html.includes("Arsenal v Chelsea"), knicks: html.includes("Knicks v Bucks"), count: html.match(/<small>Predicted this week<\/small><b>([^<]+)<\/b>/)?.[1] };
+  };
+
+  // Before kickoff both are there to predict.
+  let seen = await look();
+  assert.deepEqual([seen.arsenal, seen.knicks, seen.count], [true, true, "0 of 2"]);
+
+  // Arsenal v Chelsea has kicked off: it is still on the list, closed, while it is being played.
+  online.clock.now = KICKOFF + HOUR;
+  seen = await look();
+  assert.deepEqual([seen.arsenal, seen.knicks, seen.count], [true, true, "0 of 2"]);
+  assert.match(seen.html, /Arsenal v Chelsea<\/div>.*?<span class="small muted">Closed<\/span>/s);
+
+  // The result is recorded two hours after kickoff. On the phone's next look the match is gone
+  // from the list, and from its count.
+  online.clock.now = KICKOFF + 2 * HOUR;
+  const listed = (await online.kickoff.fixtures()).find((f) => f.id === online.football);
+  await online.kickoff.putFixtures({ fixtures: [{ ...listed, state: "final", score: "2 – 1", resultByte: 18 }] });
+  seen = await look();
+  assert.deepEqual([seen.arsenal, seen.knicks, seen.count], [false, true, "0 of 1"]);
+  // The match is still known to the phone for a while, for the screens that show a finished match.
+  assert.ok(seen.c.fixtures[online.football], "kept within reach, only off the list");
+  assert.equal(seen.c.fixtures[online.football].state, "final");
+
+  // A match that is called off leaves the list too.
+  const calledOff = { ...seen.c, fixtures: { ...seen.c.fixtures, [online.basketball]: { ...seen.c.fixtures[online.basketball], state: "void" } } };
+  const empty = league(null, calledOff).html;
+  assert.ok(!empty.includes("Knicks v Bucks"));
+  assert.match(empty, /No matches on the list right now\. New ones arrive by themselves\./);
+
+  // Knicks v Bucks runs very late and has no result: it stays, however long the match takes.
+  const TIP = KICKOFF + 6 * HOUR;
+  online.clock.now = TIP + 5 * HOUR;
+  assert.equal((await look()).knicks, true, "still on the list five hours after it started, with no result yet");
+  // A match whose result never arrives is not left there for ever: it is let go after half a day.
+  online.clock.now = TIP + 11 * HOUR;
+  assert.equal((await look()).knicks, true);
+  online.clock.now = TIP + 13 * HOUR;
+  seen = await look();
+  assert.equal(seen.knicks, false);
+  assert.match(seen.html, /No matches on the list right now/);
+});

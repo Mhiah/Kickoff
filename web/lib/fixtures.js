@@ -79,7 +79,12 @@ export function createFixtures({ store, client, competitions, sample }) {
         // A football match first listed as one prediction, whose place the three have taken.
         if (f.state === "void" && f.note === REPLACED) continue;
         if (typeof f.home !== "string" || typeof f.away !== "string" || typeof f.id !== "string") continue;
-        if (f.kickoff < now - 3 * HOUR || f.kickoff > now + 8 * 24 * HOUR) continue;
+        // A match stays within reach while it is being played, however long that takes, so the list
+        // can keep it until its result is in. One that is over is kept a little while for the
+        // screens that still need it (the list itself drops it at once), and one whose result never
+        // arrives is let go after half a day.
+        const over = f.state === "final" || f.state === "void";
+        if (f.kickoff < now - (over ? 3 : 12) * HOUR || f.kickoff > now + 8 * 24 * HOUR) continue;
         const fixture = { comp: f.comp, home: f.home, away: f.away, kickoff: f.kickoff, state: f.state, real: true, sport: f.sport };
         // The teams' full names, where the list has them: shown on the list of matches only.
         if (typeof f.homeFull === "string" && f.homeFull) fixture.homeFull = f.homeFull;

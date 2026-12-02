@@ -36,6 +36,15 @@ const groupOf = (ctx, id) => ctx.fixtures[id]?.group ?? [id];
 /** Every prediction this player has made on a match: up to three for football, one otherwise. */
 const yourPicks = (ctx, id) => groupOf(ctx, id).map((m) => ({ id: m, entry: yourPick(ctx, m), f: ctx.fixtures[m] ?? ctx.fixtures[id] })).filter((p) => p.entry);
 const inOrder = (ctx) => Object.keys(ctx.fixtures).filter((id) => ctx.fixtures[id].lead !== false).sort((a, b) => ctx.fixtures[a].kickoff - ctx.fixtures[b].kickoff);
+/**
+ * A real match that is over: its result is recorded, so its points are too, or it was called off.
+ * It leaves the list of matches at once. A match that has closed and is still being played stays,
+ * marked "Closed" (or "Sealed" for a player who predicted it), until then. What a player predicted
+ * and scored is on My record, and the points are on the Leaderboard.
+ */
+const isOver = (f) => Boolean(f.real) && (f.state === "final" || f.state === "void");
+/** The matches a list shows, in order: the ones still to play and the ones being played. */
+const onList = (ctx) => inOrder(ctx).filter((id) => !isOver(ctx.fixtures[id]));
 const teams = (f) => `${esc(f.home)} v ${esc(f.away)}`;
 /** The two sides by their full names, where the match has them: "Cleveland Cavaliers v Miami Heat". */
 const teamsInFull = (f) => `${esc(f.homeFull ?? f.home)} v ${esc(f.awayFull ?? f.away)}`;
@@ -159,7 +168,7 @@ function fixtureRow(ctx, id) {
 }
 
 function weekHtml(ctx) {
-  const ids = inOrder(ctx);
+  const ids = onList(ctx);
   const dayNames = [...new Set(ids.map((id) => dayLabel(ctx.fixtures[id].kickoff)))];
   const days = dayNames
     .map((day) => {
@@ -210,7 +219,7 @@ function playedHtml(limit) {
  * that kick off before a brand's group closes.
  */
 export function nextUp(ctx, plays = null, before = Infinity) {
-  const open = inOrder(ctx).filter((id) => !hasClosed(ctx.now, ctx.fixtures[id].kickoff) && ctx.fixtures[id].kickoff < before && (!plays || plays.includes(ctx.fixtures[id].comp)));
+  const open = onList(ctx).filter((id) => !hasClosed(ctx.now, ctx.fixtures[id].kickoff) && ctx.fixtures[id].kickoff < before && (!plays || plays.includes(ctx.fixtures[id].comp)));
   return open.find((id) => !yourPicks(ctx, id).length) ?? open[0] ?? null;
 }
 
@@ -220,7 +229,7 @@ export function nextUp(ctx, plays = null, before = Infinity) {
  * itself. Null if no match the group plays is open.
  */
 export function reminderFor(ctx, g) {
-  const id = inOrder(ctx).find((id) => !hasClosed(ctx.now, ctx.fixtures[id].kickoff) && g.plays.includes(ctx.fixtures[id].comp));
+  const id = onList(ctx).find((id) => !hasClosed(ctx.now, ctx.fixtures[id].kickoff) && g.plays.includes(ctx.fixtures[id].comp));
   if (!id) return null;
   const f = ctx.fixtures[id];
   return `${f.home} v ${f.away} kicks off ${dayLabel(f.kickoff)} at ${clock(f.kickoff)}. Predictions close at ${clock(closesAt(f.kickoff))}. Our group's code is ${g.code}. Make yours on Kickoff${ctx.site ? `: ${ctx.site}` : "."}`;
@@ -302,7 +311,7 @@ function playedRow(r, under = "") {
 function leagueReal(ctx) {
   const s = ctx.standings ?? EMPTY;
   const g = ctx.mine.group;
-  const ids = inOrder(ctx).filter((id) => !g || g.plays.includes(ctx.fixtures[id].comp));
+  const ids = onList(ctx).filter((id) => !g || g.plays.includes(ctx.fixtures[id].comp));
   const picked = ids.filter((id) => yourPicks(ctx, id).length).length;
   const nextId = nextUp(ctx, g?.plays ?? null);
   const next = nextId ? ctx.fixtures[nextId] : null;
@@ -1208,7 +1217,7 @@ ${mine.group || b ? "" : DEVICE_NOTE}`;
   const over = Boolean(b.ends && ctx.now >= b.ends);
   // The brand's own matches: in the competitions it plays, from when it started until it closes.
   const until = b.ends ?? Infinity;
-  const ids = inOrder(ctx).filter((id) => b.plays.includes(ctx.fixtures[id].comp) && ctx.fixtures[id].kickoff < until && ctx.fixtures[id].kickoff >= (b.startedAt ?? 0));
+  const ids = onList(ctx).filter((id) => b.plays.includes(ctx.fixtures[id].comp) && ctx.fixtures[id].kickoff < until && ctx.fixtures[id].kickoff >= (b.startedAt ?? 0));
   const nextId = over ? null : nextUp(ctx, b.plays, until);
   const next = nextId ? ctx.fixtures[nextId] : null;
   const part = ctx.looking?.part === "table" ? "table" : "matches";
