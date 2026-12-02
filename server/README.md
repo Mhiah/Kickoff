@@ -6,17 +6,14 @@ picks so they can be locked on X Layer together.
 > [!NOTE]
 > **What is here:** the server's rules as tested code, the way a device proves it is itself, the
 > addresses the website will talk to, the connection to a real database, the entry point a web
-> host uses, and a version that runs on your own computer. 75 tests.
+> host uses, and a version that runs on your own computer. 140 tests.
 > **Online** at <https://kick0ff.com> (every address under `/api/`), with a real
-> database. Starting a group, joining it, a changed request and a keyless robot request have all
-> been tried on the live server, and each behaved as the tests say.
-> The website uses it for groups.
-> **Not here yet:** the website does not send sealed picks to it, and no real matches are on its
-> list until the robot is built. Those are the next steps.
+> database. The website uses it for names, groups, brands, sealed picks and the leaderboards, and
+> the robot keeps its list of real matches up to date.
 
 ## Why there is a server at all
 
-A player has no wallet and no account. Something has to gather their sealed picks and write one
+A player signs up for nothing, and a wallet is optional. Something has to gather their sealed picks and write one
 lock for all of them on X Layer before kickoff. That something is this server, with the robot that
 comes after it.
 
@@ -24,7 +21,7 @@ It is built to know as little as it can, and to be able to cheat as little as it
 
 | What you might worry about | Why it cannot happen |
 | --- | --- |
-| The server reads my pick before kickoff | It is only ever sent the pick's fingerprint. The pick and its secret stay on your device until the match has started. |
+| The server reads my pick before kickoff | It is sent the pick's fingerprint, and a copy of the pick locked to the robot's key. It stores that copy and cannot read it, and hands it to the robot only after the match has started. |
 | Someone sends a pick in my name | Everything your device sends is signed with a key that never leaves it. The server refuses anything not signed by the key your player id was made from. |
 | The server changes my pick, or adds one after kickoff | The bundle is frozen ten minutes before the start and its fingerprint goes on X Layer. A changed bundle would not match it. |
 | I change my pick after seeing the score | To open a pick you must give the pick and the secret that produce exactly the fingerprint that was locked. |
@@ -188,6 +185,9 @@ match have closed."
 | Two groups started at the same moment | They can never be given the same code. |
 | Starting a group that plays nothing, or switching off its last competition | Refused: a group plays at least one. |
 | The database failing, or its token being wrong | The player is told something went wrong. Nothing about the database is shown. |
+| A script making up players from one place, by name, by a first pick, or by starting a group | After 60 new players from one internet address in an hour, the next is refused. Players who already play are never held up. |
+| Trying group codes one after another | After 20 wrong codes from one internet address in ten minutes, that address is told nothing, right or wrong, until the ten minutes are up. |
+| Sending another result for a match that was locked on X Layer, with the robot's own key | Refused: the result that is recorded on X Layer is the one that counts. |
 
 One test goes the whole way: three phones seal picks for a football match and a basketball match,
 the server bundles them, the locks and results are written the way the robot will write them, the
@@ -249,20 +249,32 @@ is not allowed to send from another site.
 | `bin/key.js` | Prints the public key the server signs with |
 | `test/` | The tests |
 
+## How often one place may ask
+
+Two things are counted by the internet address a request comes from: new players, and wrong group
+codes. The address itself is never kept. It is scrambled with the server's key first, and only the
+scrambled form is stored, beside a count that starts again when its time is up.
+
+| What is counted | The most | For how long |
+| --- | --- | --- |
+| New players taking a name, or arriving by a first pick | 60 from one address | an hour |
+| Wrong group codes | 20 from one address | ten minutes |
+
+Everything else is unlimited, and someone who already plays is never counted. The numbers are in
+`src/kickoff.js` (`NEWCOMERS_MOST`, `WRONG_CODES_MOST`).
+
 ## Honest limits
 
-- **Sealed picks have not been tried on the live server.** They need real matches on its list,
-  which the robot will put there. Groups have been tried.
+- **The limits above go by internet address.** Many phones on one network can share an address, so
+  a very busy hour on one network could turn a real new player away until the hour is up. And
+  someone who can change address can get round them. They make up players slowly, not never.
 - **The database is shared** with another of the owner's projects, on a free plan. Kickoff's
   records are kept apart by their names.
-- **The website only uses it for groups so far.** A sealed pick still stays on the device.
 - **The server could leave a pick out of a bundle.** A player can check for their receipt as soon as
   picks are locked, but by then it is too late to add the pick. What the player does hold is the
   note the server signed when it took the pick, so Kickoff cannot deny having been given it. The
   key it signs with is worked out from `KICKOFF_ADMIN_KEY`: if that is ever changed, `SERVER_KEY`
   in `web/config.js` has to be changed to match, and the "Server's public key" action prints it.
-- **The server's table is not yet checked against X Layer on the website.** The points come from
-  the published circuits, but the Check screen that rebuilds the table from X Layer is still to do.
 - **The table of everyone is worked out again whenever anything changes.** That is fine for
   hundreds of players and will want rethinking for many thousands.
 - **A linked wallet cannot be changed or taken off yet.** A device links one wallet, once.

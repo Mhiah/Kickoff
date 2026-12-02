@@ -87,11 +87,8 @@ jobs:
     timeout-minutes: 350
     env:
       KICKOFF_SERVER: https://kickoff-two-xi.vercel.app
-      KICKOFF_ADMIN_KEY: ${{ secrets.KICKOFF_ADMIN_KEY }}
-      FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
-      BALLDONTLIE_KEY: ${{ secrets.BALLDONTLIE_KEY }}
-      # The robot's wallet on X Layer. Until all three are set, nothing is written to X Layer.
-      KICKOFF_WALLET_KEY: ${{ secrets.KICKOFF_WALLET_KEY }}
+      # The robot's wallet on X Layer. Until its key (given below, to one step) and these two are
+      # set, nothing is written to X Layer.
       KICKOFF_PROCESSOR: ${{ vars.KICKOFF_PROCESSOR }}
       KICKOFF_CIRCUIT: ${{ vars.KICKOFF_CIRCUIT }}
       GH_TOKEN: ${{ github.token }}
@@ -120,11 +117,17 @@ jobs:
           fi
 
       # `cast` signs what the robot writes to X Layer. It is only used once the robot has a wallet.
-      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2, the exact copy: a tag can be moved, this cannot
         if: steps.check.outputs.go == 'yes'
 
       - name: Stay awake and do the work
         if: steps.check.outputs.go == 'yes'
+        env:
+          # The keys are given to this step only. No other step of this job can read them.
+          KICKOFF_ADMIN_KEY: ${{ secrets.KICKOFF_ADMIN_KEY }}
+          FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
+          BALLDONTLIE_KEY: ${{ secrets.BALLDONTLIE_KEY }}
+          KICKOFF_WALLET_KEY: ${{ secrets.KICKOFF_WALLET_KEY }}
         run: node robot/bin/robot.js watch --minutes 320
 
       - name: Start the next run

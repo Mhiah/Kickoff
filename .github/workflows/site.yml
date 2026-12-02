@@ -51,7 +51,6 @@ jobs:
     timeout-minutes: 20
     env:
       KICKOFF_SERVER: https://kickoff-two-xi.vercel.app
-      KICKOFF_WALLET_KEY: ${{ secrets.KICKOFF_WALLET_KEY }}
       KICKOFF_PROCESSOR: ${{ vars.KICKOFF_PROCESSOR }}
       KICKOFF_CIRCUIT: ${{ vars.KICKOFF_CIRCUIT }}
       STEP: ${{ inputs.step }}
@@ -61,16 +60,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2, the exact copy: a tag can be moved, this cannot
 
       - name: Look
         if: inputs.step == 'look'
+        env:
+          # The wallet key is given to this step only. No other step of this job can read it.
+          KICKOFF_WALLET_KEY: ${{ secrets.KICKOFF_WALLET_KEY }}
         run: node robot/bin/site.js look
 
       - name: Send it
         if: inputs.step == 'go'
+        env:
+          # The wallet key is given to this step only. No other step of this job can read it.
+          KICKOFF_WALLET_KEY: ${{ secrets.KICKOFF_WALLET_KEY }}
         run: node robot/bin/site.js go --confirm "$CONFIRM"
 
       - name: Check
         if: inputs.step == 'check'
+        env:
+          # The wallet key is given to this step only. No other step of this job can read it.
+          KICKOFF_WALLET_KEY: ${{ secrets.KICKOFF_WALLET_KEY }}
         run: node robot/bin/site.js check

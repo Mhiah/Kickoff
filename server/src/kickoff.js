@@ -104,6 +104,17 @@ export const MOVE_LASTS = 10 * 60;
 export const MOVE_TRIES = 5;
 /** The biggest locked copy the server will hold, in characters of base64. */
 export const MOVE_MAX = 56_000;
+/**
+ * How many new players may take a name from one internet address in an hour. It is far more than
+ * a household, an office or a phone network's shared address brings in, and far fewer than a
+ * script making up players would want.
+ */
+export const NEWCOMERS_MOST = 60;
+export const NEWCOMERS_LASTS = 60 * 60;
+export const NEWCOMERS_FULL = "Too many new players have joined from this connection in the last hour. Try again later.";
+/** How many wrong group codes one internet address may try in ten minutes, so codes cannot be guessed at. */
+export const WRONG_CODES_MOST = 20;
+export const WRONG_CODES_LASTS = 10 * 60;
 const isId = (value) => typeof value === "string" && HEX64.test(value);
 
 /** Tidy a name someone typed. Refuses an empty one, an overlong one, or one with hidden characters. */
@@ -169,6 +180,20 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
   /** Every device a wallet has linked. */
   const devicesOf = async (wallet) => Object.keys(await store.tableAll(`players-of:${wallet}`));
 
+  // ------------------------------------------------------------------ how often one place may ask
+  //
+  // Two things are counted by where a request came from (`from`: a scrambled form of the internet
+  // address, never the address itself): new players taking a name, and wrong group codes. Both
+  // counts start again after their time is up. With no `from`, as in the tests and on a laptop,
+  // nothing is counted.
+
+  /** The count kept under a key, or a new one if its time is up. */
+  const countOf = async (key, now, lasts) => {
+    const kept = await store.get(key);
+    return kept && now - kept.since < lasts ? kept : { count: 0, since: now };
+  };
+  const countUp = (key, recent) => store.set(key, { count: recent.count + 1, since: recent.since });
+
   // ------------------------------------------------------------------ people and their names
   //
   // A person is one device, or every device of one wallet. `people` holds each person's name and
@@ -191,15 +216,19 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
    * Give the person behind a device their name, or change it. The name is the same in every group
    * they are in. Refused if somebody else has it.
    */
-  const named = async (player, name, now) => {
+  const named = async (player, name, now, from = null) => {
     const person = await personOf(player);
     const before = await store.tableGet("people", person);
     if (before?.name === name) return person;
+    // Someone new to Kickoff. Only so many may be named from one place in an hour.
+    const newcomers = !before && from ? await countOf(`newcomers:${from}`, now, NEWCOMERS_LASTS) : null;
+    if (newcomers && newcomers.count >= NEWCOMERS_MOST) refuse(429, NEWCOMERS_FULL);
     await claim(person, name);
     if (before && before.name.toLowerCase() !== name.toLowerCase()) await store.remove(nameKey(before.name));
     await store.tableSet("people", person, { name, joinedAt: before?.joinedAt ?? now });
     await store.tableSet("owner-of", player, person);
     if (before) await writeName(person, name);
+    if (newcomers) await countUp(`newcomers:${from}`, newcomers);
     await stale();
     return person;
   };
@@ -230,7 +259,7 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
    * somebody else took it first. `fallback` is the name for someone who has none at all.
    * @returns the person, or null if they have no name and no fallback was given
    */
-  const ensurePerson = async (player, now, fallback = null) => {
+  const ensurePerson = async (player, now, fallback = null, from = null) => {
     const person = await personOf(player);
     if (await store.tableGet("people", person)) {
       if (person !== player && !(await store.tableGet("owner-of", player))) await store.tableSet("owner-of", player, person);
@@ -245,9 +274,13 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
     }
     const wanted = first?.name ?? fallback;
     if (!wanted) return null;
+    // Someone new to Kickoff, named by their first prediction. They are counted like any newcomer.
+    const newcomers = !first && from ? await countOf(`newcomers:${from}`, now, NEWCOMERS_LASTS) : null;
+    if (newcomers && newcomers.count >= NEWCOMERS_MOST) refuse(429, NEWCOMERS_FULL);
     const name = await freeName(wanted, person);
     await claim(person, name);
     await store.tableSet("people", person, { name, joinedAt: first?.joinedAt ?? now });
+    if (newcomers) await countUp(`newcomers:${from}`, newcomers);
     for (const device of new Set([player, ...(await devicesOfPerson(person))])) await store.tableSet("owner-of", device, person);
     await stale();
     if (first) await writeName(person, name);
@@ -504,13 +537,13 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
      * `plays` is which competitions it plays; left out, it plays all of them.
      * With `brand`, it is a group run by a brand (startBrandGroup).
      */
-    async createGroup({ player, now, name, playerName, plays, brand = null }) {
-      if (brand !== null && brand !== undefined) return this.startBrandGroup({ player, now, name, playerName, plays, brand });
+    async createGroup({ player, now, name, playerName, plays, brand = null, from = null }) {
+      if (brand !== null && brand !== undefined) return this.startBrandGroup({ player, now, name, playerName, plays, brand, from });
       const groupName = tidyName(name, MAX_GROUP_NAME, "The group's name");
       const who = tidyName(playerName, MAX_PLAYER_NAME, "Your name");
       const chosen = plays === undefined ? [...COMPETITIONS] : tidyPlays(plays);
       await ensurePerson(player, now);
-      await named(player, who, now);
+      await named(player, who, now, from);
       // The code is claimed and the group written in one step, so two groups started at the same
       // moment can never be given the same code.
       let code = null;
@@ -534,7 +567,7 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
      * @param brand  { name, amount, winners, token, ends }: who runs it, the prize in whole tokens,
      *               how many winners share it, "USDT" or "USDC", and when it ends, in seconds
      */
-    async startBrandGroup({ player, now, name, playerName, plays, brand }) {
+    async startBrandGroup({ player, now, name, playerName, plays, brand, from = null }) {
       const groupName = tidyName(name, MAX_GROUP_NAME, "The group's name");
       const who = tidyName(playerName, MAX_PLAYER_NAME, "Your name");
       const runBy = tidyName(brand?.name, MAX_BRAND_NAME, "The brand's name");
@@ -543,7 +576,7 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
       if (brand.ends > now + LONGEST_GROUP) refuse(400, "The group's last day can be at most a year away.");
       const chosen = plays === undefined ? [...COMPETITIONS] : tidyPlays(plays);
       await ensurePerson(player, now);
-      await named(player, who, now);
+      await named(player, who, now, from);
       const code = await writeBrandGroup({ name: groupName, startedBy: player, startedAt: now, plays: chosen, brand: runBy, prize: prizeLineOf(money), money, ends: brand.ends });
       return this.joinGroup({ player, now, code, playerName: who });
     },
@@ -698,16 +731,16 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
      * Choose a name without being in a group: for someone making solo predictions. It is the same
      * one name they would have in any group, and nobody else can have it. Returns { name }.
      */
-    async setName({ player, now, name }) {
+    async setName({ player, now, name, from = null }) {
       const who = tidyName(name, MAX_PLAYER_NAME, "Your name");
       await ensurePerson(player, now);
-      await named(player, who, now);
+      await named(player, who, now, from);
       return { name: who };
     },
 
     /** Join a group with its code. A player has one name everywhere: giving another one here changes it everywhere. */
-    async joinGroup({ player, now, code, playerName }) {
-      const group = await this.group({ code, player, now });
+    async joinGroup({ player, now, code, playerName, from = null }) {
+      const group = await this.group({ code, player, now, from });
       const who = tidyName(playerName, MAX_PLAYER_NAME, "Your name");
       if (group.brand) {
         // A brand's group can hold thousands, so its members are never fetched all at once. Names
@@ -716,7 +749,7 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
         if (!before && group.ended) refuse(409, "This group has ended.");
         if (!before && (await store.tableSize(`members:${group.code}`)) >= brandMax) refuse(409, `This group is full. It can have ${brandMax.toLocaleString("en-GB")} players.`);
         const person = await ensurePerson(player, now);
-        await named(player, who, now);
+        await named(player, who, now, from);
         await store.tableSet(`members:${group.code}`, player, { ...before, name: who, joinedAt: before?.joinedAt ?? now, since: now });
         await store.tableSet(`groups-of:${player}`, group.code, { joinedAt: before?.joinedAt ?? now });
         await bringDevices(group.code, player, now);
@@ -736,7 +769,7 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
         refuse(409, NAME_TAKEN);
       }
       await ensurePerson(player, now);
-      await named(player, who, now);
+      await named(player, who, now, from);
       const before = await store.tableGet(`members:${group.code}`, player);
       // `since` is when this device last sat down here, so the seat is listed under the one in use.
       await store.tableSet(`members:${group.code}`, player, { ...before, name: who, joinedAt: before?.joinedAt ?? now, since: now });
@@ -752,11 +785,19 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
      * A group run by a brand is told apart by `brand`. It says how many `players` it has, and its
      * `members` are never listed: only the seat of the player asking, if they are in it.
      */
-    async group({ code, player = null, now = null }) {
+    async group({ code, player = null, now = null, from = null }) {
       if (typeof code !== "string") refuse(400, "That is not a group code.");
       const tidy = code.trim().toUpperCase();
       if (!/^[A-Z]{1,7}-\d{4}$/.test(tidy)) refuse(400, "That is not a group code. A code looks like BALLERS-4821.");
-      let group = (await store.get(`group:${tidy}`)) ?? refuse(404, "There is no group with that code.");
+      // A code has four digits, so somebody could try them all. One place gets only so many wrong
+      // ones in ten minutes, and while it is over that, it is not told whether a code is right.
+      const wrong = from && now !== null ? await countOf(`wrong-codes:${from}`, now, WRONG_CODES_LASTS) : null;
+      if (wrong && wrong.count >= WRONG_CODES_MOST) refuse(429, "Too many wrong codes from this connection. Wait ten minutes, then try again.");
+      let group = await store.get(`group:${tidy}`);
+      if (!group) {
+        if (wrong) await countUp(`wrong-codes:${from}`, wrong);
+        refuse(404, "There is no group with that code.");
+      }
       if (group.brand) {
         if (now !== null) group = await settleGroup(group, now);
         const mine = player ? await store.tableGet(`members:${tidy}`, player) : null;
@@ -1055,7 +1096,7 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
      * `at` is the time the device signed the request; a request older than the last one accepted
      * for the same match is refused, so an earlier pick cannot be played back over a later one.
      */
-    async sealPick({ player, now, at, match, fingerprint, envelope = null }) {
+    async sealPick({ player, now, at, match, fingerprint, envelope = null, from = null }) {
       const f = await fixture(match);
       if (!isId(fingerprint)) refuse(400, "That is not a sealed prediction.");
       // The locked copy that lets the robot open this prediction after kickoff. The server keeps
@@ -1069,7 +1110,7 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
       if (before && at <= before.signedAt) refuse(409, "A newer prediction from this device is already in.");
       // Everyone who plays is on the table, so everyone has a name. Someone who picks before
       // choosing one is called "Player" and four characters of their id until they do.
-      await ensurePerson(player, now, `Player ${player.slice(0, 4).toUpperCase()}`);
+      await ensurePerson(player, now, `Player ${player.slice(0, 4).toUpperCase()}`, from);
       await store.tableSet(`sealed:${match}`, player, { fingerprint, signedAt: at, receivedAt: now, ...(envelope ? { envelope } : {}) });
       // One player, one pick. If this player's wallet has other devices, a pick one of them sent
       // for this match is replaced by this one, just as a device replaces its own.
@@ -1252,6 +1293,12 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
         const before = await store.tableGet("fixtures", f.id);
         if (before && (before.kickoff !== f.kickoff || before.label !== f.label || before.sport !== f.sport)) {
           refuse(409, `The facts of ${before.label} cannot change. A moved match is a new match.`);
+        }
+        // A result that counts stays as it is: the match's predictions were locked on X Layer and
+        // its result is recorded there, where anyone can read it. The points on the website cannot
+        // be made to say something else, whoever asks. (The score's wording may still be tidied.)
+        if (before && counts(before) && (f.state !== "final" || f.resultByte !== before.resultByte)) {
+          refuse(409, `The result of ${before.label} is locked on X Layer and cannot change.`);
         }
         // Whether a match was locked on X Layer comes in only through putLocks.
         const { lock: _notFromHere, ...facts } = f;

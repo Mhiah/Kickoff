@@ -43,10 +43,19 @@
 // This file knows nothing about any particular web host. It takes a request as plain values and
 // returns { status, body }, so the same code runs in the tests, on a laptop, and when hosted.
 
-import { timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { toHex, verifyRequest } from "../../engine/src/index.js";
 import { Refusal } from "./kickoff.js";
+
+/** A group's code as it was written in an address. One that cannot be read is not a code. */
+const codeIn = (written) => {
+  try {
+    return decodeURIComponent(written);
+  } catch {
+    throw new Refusal(400, "That is not a group code. A code looks like BALLERS-4821.");
+  }
+};
 
 const sameSecret = (a, b) => {
   const x = Buffer.from(String(a));
@@ -72,6 +81,14 @@ export function createHandler({ kickoff, now, adminKey = null }) {
     }
     return { ...checked.payload, player: toHex(checked.player), at: checked.at };
   };
+  // Where a request came from, for the two things that are counted by place (new players and
+  // wrong group codes). The host puts the asker's internet address in a header of its own making,
+  // which the asker cannot set. It is scrambled with the server's key before anything is kept, so
+  // no address is ever stored. With no such header, as in the tests, nothing is counted.
+  const whereFrom = (request) => {
+    const address = String(request.headers?.["x-forwarded-for"] ?? request.headers?.["x-real-ip"] ?? "").split(",")[0].trim();
+    return address ? createHmac("sha256", adminKey ?? "kickoff").update(address).digest("hex").slice(0, 32) : null;
+  };
   const admin = (request) => {
     if (!adminKey || !sameSecret(request.headers?.["x-kickoff-admin"] ?? "", adminKey)) throw new Refusal(403, "This address is for Kickoff's robot only.");
   };
@@ -80,30 +97,30 @@ export function createHandler({ kickoff, now, adminKey = null }) {
     ["GET", /^\/api\/fixtures$/, async () => ({ league: kickoff.league, fixtures: await kickoff.fixtures() })],
     ["GET", /^\/api\/numbers$/, async () => kickoff.numbers()],
     ["GET", /^\/api\/key$/, async () => ({ key: kickoff.signingKey() })],
-    ["GET", /^\/api\/groups\/([^/]+)$/, async (r, code) => kickoff.group({ code: decodeURIComponent(code), now: now() })],
+    ["GET", /^\/api\/groups\/([^/]+)$/, async (r, code) => kickoff.group({ code: codeIn(code), now: now(), from: whereFrom(r) })],
     ["GET", /^\/api\/matches\/([0-9a-f]{64})$/, async (r, match) => kickoff.match({ now: now(), match })],
     ["GET", /^\/api\/matches\/([0-9a-f]{64})\/receipt\/([0-9a-f]{64})$/, async (r, match, player) => kickoff.receipt({ now: now(), match, player })],
     ["GET", /^\/api\/matches\/([0-9a-f]{64})\/openings$/, async (r, match) => JSON.parse(await kickoff.openingsFile({ now: now(), match }))],
 
     ["POST", /^\/api\/groups$/, async (r) => {
       const s = await signed(r);
-      return kickoff.createGroup({ player: s.player, now: now(), name: s.name, playerName: s.playerName, plays: s.plays, brand: s.brand ?? null });
+      return kickoff.createGroup({ player: s.player, now: now(), name: s.name, playerName: s.playerName, plays: s.plays, brand: s.brand ?? null, from: whereFrom(r) });
     }],
     ["POST", /^\/api\/groups\/([^/]+)\/join$/, async (r, code) => {
       const s = await signed(r);
-      return kickoff.joinGroup({ player: s.player, now: now(), code: decodeURIComponent(code), playerName: s.playerName });
+      return kickoff.joinGroup({ player: s.player, now: now(), code: codeIn(code), playerName: s.playerName, from: whereFrom(r) });
     }],
     ["POST", /^\/api\/groups\/([^/]+)\/paid$/, async (r, code) => {
       const s = await signed(r);
-      return kickoff.claimPaid({ player: s.player, now: now(), code: decodeURIComponent(code), place: s.place, tx: s.tx });
+      return kickoff.claimPaid({ player: s.player, now: now(), code: codeIn(code), place: s.place, tx: s.tx });
     }],
     ["POST", /^\/api\/groups\/([^/]+)\/plays$/, async (r, code) => {
       const s = await signed(r);
-      return kickoff.setPlays({ player: s.player, code: decodeURIComponent(code), plays: s.plays });
+      return kickoff.setPlays({ player: s.player, code: codeIn(code), plays: s.plays });
     }],
     ["POST", /^\/api\/me\/name$/, async (r) => {
       const s = await signed(r);
-      return kickoff.setName({ player: s.player, now: now(), name: s.name });
+      return kickoff.setName({ player: s.player, now: now(), name: s.name, from: whereFrom(r) });
     }],
     ["POST", /^\/api\/me\/groups$/, async (r) => {
       const s = await signed(r);
@@ -128,7 +145,7 @@ export function createHandler({ kickoff, now, adminKey = null }) {
     }],
     ["POST", /^\/api\/picks$/, async (r) => {
       const s = await signed(r);
-      return kickoff.sealPick({ player: s.player, now: now(), at: s.at, match: s.match, fingerprint: s.fingerprint, envelope: s.envelope ?? null });
+      return kickoff.sealPick({ player: s.player, now: now(), at: s.at, match: s.match, fingerprint: s.fingerprint, envelope: s.envelope ?? null, from: whereFrom(r) });
     }],
     ["POST", /^\/api\/picks\/mine$/, async (r) => {
       const s = await signed(r);

@@ -199,7 +199,7 @@ test("the leaderboard anyone builds from the published file is in the same order
   assert.deepEqual(built.table.map((row) => `${row.position} ${who.get(toHex(row.player))} ${row.points}`), ["1 First 3", "2 Second 3", "3 Third 3", "4 Fourth 3"]);
 });
 
-test("scoring a match twice changes nothing, and a result put right is scored again", async () => {
+test("scoring a match twice changes nothing, and the result of a match locked on X Layer cannot be changed", async () => {
   const s = await serverWithFixtures();
   const ada = await device();
   await join(s, ada, "Ada");
@@ -210,12 +210,46 @@ test("scoring a match twice changes nothing, and a result put right is scored ag
   await result(s, s.f.football, "2 – 1", { home: 2, away: 1 });
   await open(s, ada, mine);
   assert.deepEqual((await table(s, ada)).you, { place: 1, points: 3, threes: 1, ones: 0, wrong: 0 });
-  // The feed corrects the score to 3–1: the right winner now, not the exact score.
-  await result(s, s.f.football, "3 – 1", { home: 3, away: 1 });
+
+  // CHEAT: somebody with the robot's key sends another result, to move the points. It is refused,
+  // whether it is another score, the match made unfinished again, or the match called off.
+  const refused = "The result of Premier League: Arsenal v Chelsea is locked on X Layer and cannot change.";
+  const again = await resultOnly(s, s.f.football, "3 – 1", { home: 3, away: 1 });
+  assert.deepEqual([again.status, again.body.error], [409, refused]);
+  for (const state of ["scheduled", "live", "void"]) {
+    const undone = await s.robot("/api/admin/fixtures", { fixtures: [{ ...s.f.football, state }] });
+    assert.deepEqual([undone.status, undone.body.error], [409, refused], state);
+  }
   const t = await table(s, ada);
-  assert.deepEqual(t.you, { place: 1, points: 1, threes: 0, ones: 1, wrong: 0 });
-  assert.equal(t.played[0].score, "3 – 1");
+  assert.deepEqual(t.you, { place: 1, points: 3, threes: 1, ones: 0, wrong: 0 });
+  assert.equal(t.played[0].score, "2 – 1");
   assert.equal(t.played.length, 1);
+  // The same result with its score written another way is still taken: nobody's points depend on the wording.
+  const tidied = await resultOnly(s, s.f.football, "2-1", { home: 2, away: 1 });
+  assert.equal(tidied.status, 200);
+  assert.equal((await table(s, ada)).you.points, 3);
+});
+
+test("a result can still be put right while it gives nobody points: before the match is known to be locked, or when the lock was missed", async () => {
+  // Not yet known to be locked: the result came first and is corrected before the lock is reported.
+  const s = await serverWithFixtures();
+  const ada = await device();
+  await join(s, ada, "Ada");
+  const mine = await pick(s, ada, s.f.football, { home: 2, away: 1 });
+  s.clock.now = s.f.football.kickoff + 2 * 3600;
+  await open(s, ada, mine);
+  assert.equal((await resultOnly(s, s.f.football, "2 – 1", { home: 2, away: 1 })).status, 200);
+  assert.equal((await resultOnly(s, s.f.football, "3 – 1", { home: 3, away: 1 })).status, 200);
+  await lock(s, s.f.football);
+  assert.deepEqual((await table(s, ada)).you, { place: 1, points: 1, threes: 0, ones: 1, wrong: 0 }, "scored by the result it had when it was locked");
+  assert.equal((await resultOnly(s, s.f.football, "2 – 1", { home: 2, away: 1 })).status, 409);
+
+  // The lock was missed, so nobody scores for the match whatever its result: it may be put right.
+  const m = await serverWithFixtures();
+  await lock(m, m.f.football, "missed");
+  m.clock.now = m.f.football.kickoff + 2 * 3600;
+  assert.equal((await resultOnly(m, m.f.football, "2 – 1", { home: 2, away: 1 })).status, 200);
+  assert.equal((await resultOnly(m, m.f.football, "3 – 1", { home: 3, away: 1 })).status, 200);
 });
 
 test("a prediction only counts once the robot has said the match was locked on X Layer, whichever order things arrive in", async () => {
