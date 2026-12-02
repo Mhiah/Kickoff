@@ -132,16 +132,29 @@ ${HOME_NOTE}`;
 
 // ------------------------------------------------------------------------------------ league
 
+/**
+ * The address of a match's prediction screen. From a brand's own screen it carries "brand", so the
+ * prediction screen stays on the Brand tab and leads back to the brand. The prediction itself is
+ * the same wherever it is made: it counts on every leaderboard the match belongs to.
+ */
+const pickHref = (ctx, id) => `#/pick/${id}${ctx?.inBrand ? "/brand" : ""}`;
+
+/** Where a prediction or match screen leads back to, and the tab it sits under. */
+function backFrom(ctx) {
+  const brand = ctx?.from === "brand" && ctx?.mine?.brand ? ctx.mine.brand : null;
+  return brand ? { tab: "brand", link: `<a class="back" href="#/brand">Back to ${esc(brand.name)}</a>` } : { tab: "league", link: '<a class="back" href="#/league">Back to the league</a>' };
+}
+
 function fixtureRow(ctx, id) {
   const f = ctx.fixtures[id];
   let action;
   const all = yourPicks(ctx, id);
   const mine = all.length > 0;
   const stuck = all.some((p) => ["waiting", "missed", "problem"].includes(standing(p.entry, p.f, ctx.now)));
-  if (stuck) action = `<a class="sealed-box unsent" href="#/pick/${id}" aria-label="Your prediction is sealed but has not reached Kickoff. See why.">Not entered</a>`;
-  else if (mine) action = `<a class="sealed-box" href="#/pick/${id}" aria-label="Your prediction is sealed. See it or change it.">Sealed</a>`;
+  if (stuck) action = `<a class="sealed-box unsent" href="${pickHref(ctx, id)}" aria-label="Your prediction is sealed but has not reached Kickoff. See why.">Not entered</a>`;
+  else if (mine) action = `<a class="sealed-box" href="${pickHref(ctx, id)}" aria-label="Your prediction is sealed. See it or change it.">Sealed</a>`;
   else if (hasClosed(ctx.now, f.kickoff)) action = `<span class="small muted">Closed</span>`;
-  else action = `<a class="btn small go" href="#/pick/${id}">Predict</a>`;
+  else action = `<a class="btn small go" href="${pickHref(ctx, id)}">Predict</a>`;
   return `<div class="row" data-comp="${f.comp}"><div class="grow">${comp(f.comp)}<div class="title">${teamsInFull(f)}</div><div class="sub">${clock(f.kickoff)}. Predictions close ${clock(closesAt(f.kickoff))}.</div></div>${action}</div>`;
 }
 
@@ -223,7 +236,7 @@ function nextCard(ctx, nextId) {
     <div class="when">${esc(dayLabel(next.kickoff))}, ${clock(next.kickoff)}.</div>
     <span class="clock">Predictions close in ${esc(howLong(ctx.now, closesAt(next.kickoff)))}</span>
   </div>
-  <div class="stub"><a class="btn go" href="#/pick/${nextId}">${yourPicks(ctx, nextId).length ? "See your prediction" : "Make your prediction"}</a></div>
+  <div class="stub"><a class="btn go" href="${pickHref(ctx, nextId)}">${yourPicks(ctx, nextId).length ? "See your prediction" : "Make your prediction"}</a></div>
 </div>`;
 }
 
@@ -510,7 +523,7 @@ ${notKept}`;
   }
 
   const html = `
-<a class="back" href="#/league">Back to the league</a>
+${backFrom(ctx).link}
 <div class="head">
   ${titlebar({ before: comp(f.comp), heading: teams(f), headingClass: "under" })}
   <div class="muted" style="margin-top:6px">${esc(dayLabel(f.kickoff))}, kickoff ${clock(f.kickoff)}</div>
@@ -518,7 +531,7 @@ ${notKept}`;
 </div>
 ${body}
 ${f.real ? "" : SAMPLE_NOTE}`;
-  return { html, title: `${f.home} v ${f.away} on Kickoff`, tab: "league" };
+  return { html, title: `${f.home} v ${f.away} on Kickoff`, tab: backFrom(ctx).tab };
 }
 
 export function pick(id, ctx) {
@@ -560,7 +573,7 @@ ${notKept}`;
   }
 
   const html = `
-<a class="back" href="#/league">Back to the league</a>
+${backFrom(ctx).link}
 <div class="head">
   ${titlebar({ before: comp(f.comp), heading: teams(f), headingClass: "under" })}
   <div class="muted" style="margin-top:6px">${esc(dayLabel(f.kickoff))}, ${start} ${clock(f.kickoff)}</div>
@@ -568,7 +581,7 @@ ${notKept}`;
 </div>
 ${body}
 ${f.real ? "" : SAMPLE_NOTE}`;
-  return { html, title: `${f.home} v ${f.away} on Kickoff`, tab: "league" };
+  return { html, title: `${f.home} v ${f.away} on Kickoff`, tab: backFrom(ctx).tab };
 }
 
 // ------------------------------------------------------------------------------------ match
@@ -1196,8 +1209,10 @@ ${mine.group || b ? "" : DEVICE_NOTE}`;
 <div class="glass">${others.map((o) => `<div class="row"><div class="grow"><div class="title" style="margin:0">${esc(o.name)}</div><div class="sub">${o.prize ? esc(prizeWords(o.prize)) : playersWord(o.players ?? o.members.length)}</div></div><button type="button" class="btn small quiet" data-choose="${esc(o.code)}">Open</button></div>`).join("")}</div>`
     : "";
   const people = playersWord(count);
+  // Everything this screen leads to stays with the brand: its prediction screens come back here.
+  const here = { ...ctx, inBrand: true };
   const html = `
-${titlebar({ heading: esc(b.name), actions: `<span class="more">${BRAND_LINKS}</span>${next ? `<a class="btn small go" href="#/pick/${nextId}">Make a prediction</a>` : ""}` })}
+${titlebar({ heading: esc(b.name), actions: `<span class="more">${BRAND_LINKS}</span>${next ? `<a class="btn small go" href="${pickHref(here, nextId)}">Make a prediction</a>` : ""}` })}
 <p class="sub">${b.brand === b.name ? `A brand group${b.organiser ? " hosted by you" : ""}.` : `Run by ${esc(b.brand)}${b.organiser ? ". You started this group" : ""}.`}</p>
 ${b.prize ? `<p class="sub prize"><b>Prize:</b> ${esc(prizeWords(b.prize))}</p>` : ""}
 ${prizeLines(b, ctx)}
@@ -1211,12 +1226,12 @@ ${mine.offline ? OFFLINE_NOTE : ""}
   <div class="glass tile"><small>Next to close</small><b>${next ? esc(howLong(ctx.now, closesAt(next.kickoff))) : "Nothing open"}</b><span>${next ? teams(next) : over ? "this brand has closed" : "new matches arrive each week"}</span></div>
 </div>
 
-${next ? `<div class="phone-only">${nextCard(ctx, nextId)}</div>` : ""}
+${next ? `<div class="phone-only">${nextCard(here, nextId)}</div>` : ""}
 
 <div class="chips parts phone-only" role="group" aria-label="What to show"><button type="button" data-part="matches" aria-pressed="${part === "matches"}">Matches</button><button type="button" data-part="table" aria-pressed="${part === "table"}">Leaderboard</button></div>
 
 <div class="cols" data-show="${part}">
-  <section data-part-of="matches">${weekHtml({ ...ctx, fixtures: Object.fromEntries(ids.flatMap((id) => groupOf(ctx, id)).map((id) => [id, ctx.fixtures[id]])) })}</section>
+  <section data-part-of="matches">${weekHtml({ ...here, fixtures: Object.fromEntries(ids.flatMap((id) => groupOf(ctx, id)).map((id) => [id, ctx.fixtures[id]])) })}</section>
   <section data-part-of="table">
     <h2>Leaderboard</h2>
     <p class="fine muted" style="margin-top:6px">${people}. Only this brand's matches count here.</p>

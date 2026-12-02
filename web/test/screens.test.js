@@ -540,3 +540,27 @@ test("a brand's player with no wallet in their browser is told how to carry on i
   // Once a wallet is linked there is nothing more to say.
   assert.ok(!brandScreen(undefined, { ...ctx, mine: { ...mine, wallet: "0x" + "ab".repeat(20) } }).html.includes("No wallet in this browser"));
 });
+
+test("predicting from a brand stays with the brand: its links say so, and the prediction screen leads back to it", () => {
+  const brand = { ...realGroup, code: "CUP-0001", name: "Cup", brand: "Cup", plays: ["pl", "nba"], players: 3, members: [{ player: ctx.mine.player, name: "Bola", joinedAt: NOW }] };
+  const mine = { ...ctx.mine, name: "Bola", group: null, brand, groups: [brand] };
+  const html = brandScreen(undefined, { ...ctx, mine }).html;
+  // Every way into a prediction from the brand's screen carries "brand": the button at the top, the card, and each row.
+  const links = [...html.matchAll(/href="(#\/pick\/[^"]+)"/g)].map((m) => m[1]);
+  assert.ok(links.length >= 3, "the button, the card and at least one row");
+  assert.ok(links.every((link) => /^#\/pick\/[^/]+\/brand$/.test(link)), links.join(" "));
+  // The League's own links do not.
+  assert.ok([...league(undefined, { ...ctx, mine }).html.matchAll(/href="(#\/pick\/[^"]+)"/g)].every((m) => !m[1].endsWith("/brand")));
+
+  // Opened from the brand, the prediction screen sits under the Brand tab and leads back to the brand.
+  const id = links[0].split("/")[2];
+  const fromBrand = pick(id, { ...ctx, mine, from: "brand" });
+  assert.equal(fromBrand.tab, "brand");
+  assert.match(fromBrand.html, /<a class="back" href="#\/brand">Back to Cup<\/a>/);
+  assert.ok(!fromBrand.html.includes("Back to the league"));
+  // Opened from the League it is as before, and so is a brand address followed by someone in no brand.
+  for (const other of [pick(id, { ...ctx, mine }), pick(id, { ...ctx, mine: { ...mine, brand: null }, from: "brand" })]) {
+    assert.equal(other.tab, "league");
+    assert.match(other.html, /<a class="back" href="#\/league">Back to the league<\/a>/);
+  }
+});

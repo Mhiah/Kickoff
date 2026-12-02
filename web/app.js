@@ -140,9 +140,11 @@ function putBack(kept) {
 
 async function draw({ keepPlace = false, keepTyped = false } = {}) {
   const mine = ++drawing;
-  const [name = "", arg] = location.hash.replace(/^#\/?/, "").split("/");
+  const [name = "", arg, from] = location.hash.replace(/^#\/?/, "").split("/");
   const ctx = await context();
   if (mine !== drawing) return; // a newer draw has started
+  // A prediction screen opened from a brand says so in its address, and stays with the brand.
+  ctx.from = from ?? null;
   // Someone new to this browser sees the first page before anything else, whatever address they
   // opened: a name if they are new to Kickoff, or a code from their other device. The address is
   // kept, so they carry on to where they were going.
