@@ -491,6 +491,27 @@ test("a long leaderboard shows twenty rows, with Show more for the next twenty a
   assert.equal(pager(onBrand), back.replace("everyone", "brand") + more.replace("everyone", "brand"));
 });
 
+test("Show more shows the twenty rows already on the device at once, and keeps your own row in sight", () => {
+  const rows = (n, you = 0) => Array.from({ length: n }, (_, i) => ({ place: i + 1, name: `Fan ${i + 1}`, threes: 0, ones: 0, points: 0, you: i + 1 === you }));
+  const on = (rows20, kept, you = 0) => league(null, { ...inGroup, real: true, looking: { part: "table", board: "everyone", week: false, rows: { everyone: rows20, brand: 20 } }, standings: { everyone: { players: 45, rows: rows(kept, you) }, group: null, week: null, you: { place: you || null, points: 0, threes: 0, ones: 0, wrong: 0 }, played: [] } }).html;
+  const names = (html) => [...html.matchAll(/>Fan (\d+)</g)].map((m) => Number(m[1]));
+  const pager = (html) => html.match(/<div class="pager">(.*?)<\/div>/s)?.[1] ?? "";
+  // Forty rows on the device, twenty showing: only the first twenty are drawn, and there is more.
+  assert.deepEqual(names(on(20, 40)), Array.from({ length: 20 }, (_, i) => i + 1));
+  assert.match(pager(on(20, 40)), /Show more/);
+  assert.ok(!pager(on(20, 40)).includes("Back"));
+  // One press: the next twenty, straight from the device.
+  assert.equal(names(on(40, 45)).length, 40);
+  assert.match(pager(on(40, 45)), /Back.*Show more/s);
+  // You are 33rd and twenty are showing: your row is still there, at the bottom, after a gap.
+  const mine = on(20, 40, 33);
+  assert.deepEqual(names(mine).slice(-1), [33]);
+  assert.equal(names(mine).length, 21);
+  assert.match(mine, /class="gap"/);
+  // Once you are among the rows showing, you are in your place and not repeated below.
+  assert.equal(names(on(40, 45, 33)).filter((n) => n === 33).length, 1);
+});
+
 // ---- The first page
 
 test("someone new to this browser meets the first page: one box for a name, and a code box only when it is needed", () => {

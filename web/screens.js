@@ -270,13 +270,19 @@ const nameSize = (name) => (String(name).length > 19 ? ' class="n3"' : String(na
 /**
  * @param more  for a leaderboard too long to show whole: "everyone" or "brand". It shows twenty
  *              rows, "Show more" brings the next twenty, and "Back" takes them away again.
+ * @param shown  how many rows from the top are showing. The device keeps twenty more than this
+ *              ready, so "Show more" shows them at once, without waiting for the server.
+ *              Left out, every row the device has.
  */
-function boardHtml(board, empty, best = null, open = false, more = null) {
+function boardHtml(board, empty, best = null, open = false, more = null, shown = null) {
   if (board.rows.length === 0) return `<p class="small muted" style="margin-top:10px">${empty}</p>`;
-  const top = board.rows.filter((row) => !row.below);
+  const kept = board.rows.filter((row) => !row.below);
+  const top = shown === null ? kept : kept.slice(0, shown);
   const step = (by, words) => `<button type="button" class="btn small quiet" data-rows="${more}" data-by="${by}">${words}</button>`;
-  const pager = more && (top.length > 20 || top.length < (board.players ?? 0)) ? `<div class="pager">${top.length > 20 ? step(-20, "Back") : ""}${top.length < (board.players ?? 0) ? step(20, "Show more") : ""}</div>` : "";
-  const below = board.rows.filter((row) => row.below);
+  const players = Math.max(board.players ?? 0, kept.length);
+  const pager = more && (top.length > 20 || top.length < players) ? `<div class="pager">${top.length > 20 ? step(-20, "Back") : ""}${top.length < players ? step(20, "Show more") : ""}</div>` : "";
+  // Your own row stays at the bottom when you are further down than the rows showing.
+  const below = [...kept.slice(top.length).filter((row) => row.you).map((row) => ({ ...row, below: true })), ...board.rows.filter((row) => row.below)];
   const line = (row) => {
     const starred = best && row.name === best.name;
     const star = starred ? `<button type="button" class="star" data-week-star aria-expanded="${open}" aria-label="Player of the week">${STAR}</button>` : "";
@@ -349,7 +355,7 @@ ${next ? `<div class="phone-only">${nextCard(ctx, nextId)}</div>` : ""}
   <section data-part-of="table">
     <h2>Leaderboard</h2>
     <div class="chips" role="group" aria-label="Which leaderboard"><button type="button" data-board="everyone" aria-pressed="${board === "everyone"}">Everyone</button><button type="button" data-board="group" aria-pressed="${board === "group"}">My group</button></div>
-    <div data-board-of="everyone" style="margin-top:12px"${board === "everyone" ? "" : " hidden"}>${boardHtml(s.everyone, "Nobody has played yet.", s.week?.everyone, Boolean(ctx.looking?.week), "everyone")}</div>
+    <div data-board-of="everyone" style="margin-top:12px"${board === "everyone" ? "" : " hidden"}>${boardHtml(s.everyone, "Nobody has played yet.", s.week?.everyone, Boolean(ctx.looking?.week), "everyone", ctx.looking?.rows?.everyone ?? null)}</div>
     <div data-board-of="group" style="margin-top:12px"${board === "group" ? "" : " hidden"}>${s.group ? boardHtml(s.group, "Nobody has played yet.", s.week?.group, Boolean(ctx.looking?.week)) : `<p class="small muted" style="margin-top:10px">You are not in a group yet. <a class="link" href="#/group">Start or join one</a>.</p>`}</div>
     <h2>Played</h2>
     ${played}
@@ -1253,7 +1259,7 @@ ${next ? `<div class="phone-only">${nextCard(here, nextId)}</div>` : ""}
   <section data-part-of="table">
     <h2>Leaderboard</h2>
     <p class="fine muted" style="margin-top:6px">${people}. Only this brand's matches count here.</p>
-    ${boardHtml(board, "Nobody has scored in this brand yet.", null, false, "brand")}
+    ${boardHtml(board, "Nobody has scored in this brand yet.", null, false, "brand", ctx.looking?.rows?.brand ?? null)}
   </section>
 </div>
 

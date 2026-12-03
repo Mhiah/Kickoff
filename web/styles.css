@@ -108,6 +108,7 @@ h3 { font-weight: 700; font-size: 16.5px; }
 /* Under a long leaderboard: "Back" and "Show more", side by side in the middle. */
 .pager { display: flex; justify-content: center; gap: 10px; margin-top: 12px; }
 .pager .btn { width: auto; min-width: 116px; }
+.pager .btn[disabled] { opacity: 0.55; cursor: default; }
 /* The Brand tab. */
 .wide-btn { display: block; margin-top: 14px; text-align: center; }
 .brand-more { margin-top: 8px; }
