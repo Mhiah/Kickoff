@@ -93,18 +93,18 @@ Kickoff has been live on X Layer since 24 November 2026. Its traction is three n
 players, all their points added together, and the games they have predicted.
 
 <!-- traction:start -->
-Counted on **2 December 2026** by a job that runs by itself once a day. The record of every day is in [docs/TRACTION.md](docs/TRACTION.md).
+Counted on **3 December 2026** by a job that runs by itself once a day. The record of every day is in [docs/TRACTION.md](docs/TRACTION.md).
 
 | | |
 | --- | --- |
-| **Players** | **48** on the Leaderboard |
-| **Total points** | **113**, every player's points added together |
-| **Total games predicted** | **177**: 81 football and 96 basketball |
+| **Players** | **51** on the Leaderboard |
+| **Total points** | **320**, every player's points added together |
+| **Total games predicted** | **483**: 309 football and 174 basketball |
 
 - **One name, one player.** A name can be taken only once on Kickoff, so no player is counted twice.
-- The predictions were made on **36 real matches**: 18 football and 18 basketball. Every one was locked on X Layer before kickoff.
-- **37 players** have predictions on X Layer so far. The rest have joined and not had a prediction locked yet.
-- **166 predictions** have been opened by the robot and scored. No player had to come back for it.
+- The predictions were made on **67 real matches**: 38 football and 29 basketball. Every one was locked on X Layer before kickoff.
+- **43 players** have predictions on X Layer so far. The rest have joined and not had a prediction locked yet.
+- **481 predictions** have been opened by the robot and scored. No player had to come back for it.
 <!-- traction:end -->
 
 **The first brand group with a prize** opened on 1 December 2026, hosted by Kickoff itself:

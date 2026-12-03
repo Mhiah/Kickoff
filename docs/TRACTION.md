@@ -18,6 +18,7 @@ node engine/bin/traction.js
 | Day | Players on the Leaderboard | Players on X Layer | Total points | Games predicted | Football | Basketball | Matches |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-02 | 48 | 37 | 113 | 177 | 81 | 96 | 36 |
+| 2026-12-03 | 51 | 43 | 320 | 483 | 309 | 174 | 67 |
 
 What each column means:
 
