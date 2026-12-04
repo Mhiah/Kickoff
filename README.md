@@ -107,10 +107,11 @@ Counted on **3 December 2026** by a job that runs by itself once a day. The reco
 - **481 predictions** have been opened by the robot and scored. No player had to come back for it.
 <!-- traction:end -->
 
-**The first brand group with a prize** ran from 1 to 3 December 2026, hosted by Kickoff itself:
-60 USDT for the top 3 on its Leaderboard. 35 players joined with one code. On 4 December each
-winner was paid 20 USDT into the OKX wallet they linked, on X Layer, and anyone can open the
-payments:
+**We ran our own brand group to prove what we are pitching:** that a brand or community can
+use Kickoff for a giveaway or to promote itself. Kickoff hosted it from 1 to 3 December 2026,
+with 60 USDT for the top 3 on its Leaderboard. 35 players joined with one code and predicted
+real matches. On 4 December each winner was paid 20 USDT into the OKX wallet they linked, on
+X Layer. Anyone can open the payments:
 
 | Place | Player | Points | Payment on X Layer |
 |---|---|---|---|
