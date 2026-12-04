@@ -64,7 +64,7 @@ they got wrong quietly disappear.
 
 | Sport | Competitions | What you predict | Points |
 | --- | --- | --- | --- |
-| Football | Premier League, Champions League | Up to three things, after 90 minutes: the **Result** (home win, draw or away win), **Goal Goal** (do both teams score, yes or no) and the **Exact score** | 1 for the right result. 1 for the right goal goal answer. 3 for the exact score. Each is scored by itself. |
+| Football | Premier League, Champions League, La Liga, Serie A | Up to three things, after 90 minutes: the **Result** (home win, draw or away win), **Goal Goal** (do both teams score, yes or no) and the **Exact score** | 1 for the right result. 1 for the right goal goal answer. 3 for the exact score. Each is scored by itself. |
 | Basketball | NBA, WNBA | The winner and the winning margin, overtime included | 1 for the right winner, plus 2 more for the right margin: 1 to 5, 6 to 10, 11 to 15, or 16 or more. |
 
 A football match gives at most 5 points and a basketball match at most 3. The extra 2 in
@@ -163,7 +163,7 @@ Nothing below needs a wallet, an account or Kickoff's permission.
 
 ## Why people come back
 
-- There are new real matches every week, in four competitions.
+- There are new real matches every week, in six competitions.
 - The leaderboard moves after every match, and nobody shares a place.
 - Each Monday there is a new player of the week, among everyone and in each group: whoever gained
   the most points in the week just finished.
@@ -393,7 +393,7 @@ A small program in [`feed/`](feed/) asks two sports-data services for the week's
 
 | Feed | Competitions | Plan Kickoff is on |
 | --- | --- | --- |
-| [football-data.org](https://www.football-data.org) | Premier League, Champions League | Free: twelve competitions, ten requests a minute, scores a little behind live |
+| [football-data.org](https://www.football-data.org) | Premier League, Champions League, La Liga, Serie A | Free: twelve competitions, ten requests a minute, scores a little behind live |
 | [balldontlie](https://www.balldontlie.io) | NBA, WNBA | Free: five requests a minute |
 
 **What the feeds' terms allow**, as read on 27 November 2026:
