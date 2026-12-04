@@ -107,8 +107,19 @@ Counted on **3 December 2026** by a job that runs by itself once a day. The reco
 - **481 predictions** have been opened by the robot and scored. No player had to come back for it.
 <!-- traction:end -->
 
-**The first brand group with a prize** opened on 1 December 2026, hosted by Kickoff itself:
-60 USDT for the top 3, closing on 3 December.
+**The first brand group with a prize** ran from 1 to 3 December 2026, hosted by Kickoff itself:
+60 USDT for the top 3 on its Leaderboard. 35 players joined with one code. On 4 December each
+winner was paid 20 USDT into the OKX wallet they linked, on X Layer, and anyone can open the
+payments:
+
+| Place | Player | Points | Payment on X Layer |
+|---|---|---|---|
+| 1st | Arshyyy | 34 | [20 USDT](https://web3.okx.com/explorer/x-layer/evm/tx/0xb521f4f4f4ff089cd8cb47d9487d867d66fd73fb5f9a62dc3b0adf4d56fdc2af) |
+| 2nd | oladium | 32 | [20 USDT](https://web3.okx.com/explorer/x-layer/evm/tx/0xda55d9c12cebf75ea0882de8fbf5eebece2098597c5d1e9ea87936ec7703631e) |
+| 3rd | Fortune | 32 | [20 USDT](https://web3.okx.com/explorer/x-layer/evm/tx/0x5d9e8f4fbe8ae8b72b4fed1fbcfa4efbad643d54ef1257f0fac72d8559c0361a) |
+
+Kickoff never held the prize: it was paid from the host's own wallet, and Kickoff's robot read
+each payment on X Layer before the group's page showed it as paid.
 
 ### Verify these numbers
 
