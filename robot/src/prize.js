@@ -45,17 +45,22 @@ export function inUnits(raw, decimals) {
 }
 
 /** The text a contract gave back for a question like symbol(), or null if it is not text. */
+// A token's name may use signs beyond plain letters: USDT on X Layer calls itself USD₮0. Any
+// printed character is taken, but nothing hidden: no control, direction or unused characters,
+// and no broken bytes.
+const readable = (words) => /^[^\p{C}\uFFFD]+$/u.test(words);
+
 function textFrom(hex) {
   try {
     const bytes = Buffer.from(lower(hex).replace(/^0x/, ""), "hex");
     if (bytes.length >= 96) {
       const length = Number(BigInt(`0x${bytes.subarray(32, 64).toString("hex")}`));
       const words = bytes.subarray(64, 64 + length).toString("utf8");
-      if (length > 0 && length <= 32 && /^[\x20-\x7e]+$/.test(words)) return words;
+      if (length > 0 && length <= 32 && readable(words)) return words;
     }
     // Some older tokens answer with 32 plain bytes.
     const plain = bytes.subarray(0, 32).toString("utf8").replace(/\0+$/, "");
-    return plain && /^[\x20-\x7e]+$/.test(plain) ? plain : null;
+    return plain && readable(plain) ? plain : null;
   } catch {
     return null;
   }

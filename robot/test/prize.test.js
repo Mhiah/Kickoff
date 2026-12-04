@@ -11,7 +11,7 @@ const USDT = `0x${"aa".repeat(20)}`;
 const TX = `0x${"ab".repeat(32)}`;
 const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const word = (hex) => hex.replace(/^0x/, "").padStart(64, "0");
-const text = (words) => `0x${word("20")}${word(words.length.toString(16))}${Buffer.from(words).toString("hex").padEnd(64, "0")}`;
+const text = (words) => `0x${word("20")}${word(Buffer.byteLength(words).toString(16))}${Buffer.from(words).toString("hex").padEnd(64, "0")}`;
 const moved = (token, to, raw) => ({ address: token, topics: [TRANSFER, `0x${word(BRAND)}`, `0x${word(to)}`], data: `0x${word(raw.toString(16))}` });
 
 /** A node that knows one transaction. `over` changes what it says. */
@@ -90,6 +90,12 @@ test("a token that does not say what it is cannot be given an amount", async () 
   await assert.rejects(read([node({ symbol: null })]), /does not say what it is/);
 });
 
+test("USDT on X Layer, which calls itself USD₮0, is read, and a name with hidden characters is not", async () => {
+  assert.equal((await read([node({ symbol: "USD₮0" })])).what, "100 USD₮0");
+  await assert.rejects(read([node({ symbol: "USD\u202eT" })]), /does not say what it is/);
+  await assert.rejects(read([node({ symbol: "USD\u0000T" })]), /does not say what it is/);
+});
+
 test("two payments in one transaction are both read", async () => {
   const other = `0x${"bb".repeat(20)}`;
   const payment = await read([node({ logs: [moved(USDT, WINNER, 60_000_000n), moved(USDT, WINNER, 40_000_000n), moved(other, BRAND, 5n)] })]);
@@ -106,6 +112,10 @@ test("a payment of the right token, of at least the share, to the winner's walle
   assert.deepEqual(await check([node(), node()]), { verdict: "paid", to: WINNER, token: USDT, raw: "100000000", what: "100 USDT" });
   // More than the share is still paid, and is recorded as what really arrived.
   assert.deepEqual(await check([node({ logs: [moved(USDT, WINNER, 120_500_000n)] })]), { verdict: "paid", to: WINNER, token: USDT, raw: "120500000", what: "120.5 USDT" });
+});
+
+test("a USDT prize paid in USD₮0, as USDT on X Layer calls itself, is paid, and shown as USDT", async () => {
+  assert.deepEqual(await check([node({ symbol: "USD₮0", logs: [moved(USDT, WINNER, 100_000_000n)] })]), { verdict: "paid", to: WINNER, token: USDT, raw: "100000000", what: "100 USDT" });
 });
 
 test("CHEAT: a token that only calls itself USDT, too little, or the wrong coin is refused with the reason", async () => {
