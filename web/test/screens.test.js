@@ -321,12 +321,12 @@ test("La Liga and Serie A are competitions like the others: named, with their ow
   for (const key of ["ll", "sa"]) assert.match(mine, new RegExp(`aria-checked="false" aria-label="${COMPETITIONS[key].name}" data-plays="${key}"`), "off for a group that did not choose it, and its starter can turn it on");
 });
 
-test("the League screen has a filter chip only for competitions with a match on the list", () => {
+test("the League screen has a filter chip for every competition, even one with no match on the list", () => {
   const html = league(null, ctx).html;
   const chips = [...html.matchAll(/data-filter="([a-z]+)"/g)].map((m) => m[1]);
-  const listed = new Set(Object.values(ctx.fixtures).map((f) => f.comp));
-  assert.deepEqual(chips, ["all", ...Object.keys(COMPETITIONS).filter((key) => listed.has(key))]);
-  assert.ok(!chips.includes("ll") && !chips.includes("sa"), "the made-up week has no La Liga or Serie A match, so no chip for them");
+  assert.deepEqual(chips, ["all", ...Object.keys(COMPETITIONS)]);
+  assert.ok(!Object.values(ctx.fixtures).some((f) => f.comp === "ll"), "the made-up week has no La Liga match, and La Liga still has its chip");
+  assert.match(html, /data-empty hidden[^>]*>No matches for now\.</);
 });
 
 // ---- A brand group's prize

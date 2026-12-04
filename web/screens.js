@@ -176,9 +176,9 @@ function weekHtml(ctx) {
       return `<div data-day><div class="day">${esc(day)}</div><div class="glass">${rows.join("")}</div></div>`;
     })
     .join("");
-  // One chip for each competition that has a match on the list. One with nothing on is left out.
+  // One chip for every competition, with or without a match on the list. One with nothing on
+  // says so when it is chosen, and its matches show there by themselves once they arrive.
   const chips = Object.keys(COMPETITIONS)
-    .filter((key) => ids.some((id) => ctx.fixtures[id].comp === key))
     .map((key) => `<button type="button" data-filter="${key}" aria-pressed="false">${comp(key)}</button>`)
     .join("");
   // Real matches, and none on the list this week: say so, with nothing to filter or count.
@@ -189,7 +189,7 @@ function weekHtml(ctx) {
   <h2>This week</h2>
   <div class="chips" role="group" aria-label="Show one competition"><button type="button" data-filter="all" aria-pressed="true">All</button>${chips}</div>
   ${days}
-  <p class="small muted" data-empty hidden style="margin-top:14px">No matches in this competition this week.</p>
+  <p class="small muted" data-empty hidden style="margin-top:14px">No matches for now.</p>
   ${ctx.real ? "" : `<p class="say-so"><button type="button" class="link" data-preview-note="In this preview only five of the week's matches are shown.">Show all ${week.total} matches this week</button></p>`}
   <p class="say-so muted" data-note-out role="status"></p>`;
 }
