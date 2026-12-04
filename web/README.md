@@ -142,7 +142,7 @@ You need Node 22 or newer. Nothing to install.
 node --test "web/test/*.test.js"
 ```
 
-There are 149 of them. They confirm every screen draws with nothing missing, the made-up data
+There are 151 of them. They confirm every screen draws with nothing missing, the made-up data
 agrees with itself, names are made safe before they go on a page, the Leaderboard's shared places
 are right, the styles contain no gradient, and every screen carries the light and dark switch.
 
