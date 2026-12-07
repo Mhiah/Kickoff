@@ -145,13 +145,23 @@ export function walletWatch({ balance, wallet, notes, low = LOW_WALLET, say = ()
  */
 export async function noteMissed({ missed, notes, say = () => {} }) {
   const left = [];
+  // A football match is three predictions (result, Goal Goal, exact score), each locked on its
+  // own. If they are missed together, that is one match, so one note, with the picks added up.
+  const byNote = new Map();
   for (const m of missed) {
+    const title = missedNote(m).title;
+    const same = byNote.get(title);
+    if (same) same.count += m.count;
+    else byNote.set(title, { ...m, parts: [] });
+    byNote.get(title).parts.push(m);
+  }
+  for (const { parts, ...m } of byNote.values()) {
     if (!notes) continue;
     try {
       if (await notes.raise(missedNote({ ...m, owner: notes.owner }))) say(`A note about ${m.label} not being locked in time was opened on GitHub.`);
     } catch (error) {
       say(`The note about ${m.label} could not be written (${error.message}). It will be tried again.`);
-      left.push(m);
+      left.push(...parts);
     }
   }
   return left;

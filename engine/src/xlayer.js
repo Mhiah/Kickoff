@@ -105,23 +105,23 @@ export async function leagueOfCircuit({ node, mailbox = XLAYER.mailbox, processo
   return leagueId(chainId, account);
 }
 
-async function inboxEntries(rpc, mailbox, league, count, block) {
+async function inboxEntries(rpc, mailbox, league, count, block, start = 0) {
   const entries = [];
   try {
-    while (entries.length < count) {
+    while (start + entries.length < count) {
       const page = decodeRecords(
         ENTRY,
-        await ask(rpc, mailbox, "inboxPage(bytes32,uint256,uint256)", [league, entries.length, PAGE], block),
+        await ask(rpc, mailbox, "inboxPage(bytes32,uint256,uint256)", [league, start + entries.length, PAGE], block),
       );
       if (page.length === 0) throw new Error("the mailbox handed over an empty page");
       entries.push(...page);
     }
-    return entries.slice(0, count);
+    return entries.slice(0, count - start);
   } catch (error) {
     if (!refused(error)) throw error;
     // A mailbox that does not hand over whole pages: ask for the messages one by one.
     const oneByOne = [];
-    for (let i = 0; i < count; i++) {
+    for (let i = start; i < count; i++) {
       oneByOne.push(decode(ENTRY, await ask(rpc, mailbox, "inboxAt(bytes32,uint256)", [league, i], block)));
     }
     return oneByOne;
@@ -149,8 +149,12 @@ async function mailboxLogs(rpc, mailbox, leagueTopic, blockNumber) {
  */
 /**
  * @param block  the block to read at. Left out, the node's latest.
+ * @param known  what an earlier fetchLeague of the same league returned. Messages in an inbox never
+ *               change or move once sent, so only the ones after it are fetched. A reader that
+ *               keeps what it has read does not have to fetch the whole inbox again every time,
+ *               which takes longer the more the league has written.
  */
-export async function fetchLeague({ node, mailbox = XLAYER.mailbox, league, block: readAt = null }) {
+export async function fetchLeague({ node, mailbox = XLAYER.mailbox, league, block: readAt = null, known = null }) {
   const rpc = connect(node);
   const id = id32(league, "league");
   const { chainId, account } = parseLeagueId(id);
@@ -164,13 +168,15 @@ export async function fetchLeague({ node, mailbox = XLAYER.mailbox, league, bloc
   const at = quantity(block);
   const [counted] = decode(["uint256"], await ask(rpc, mailbox, "inboxCount(bytes32)", [id], at));
   const count = Number(counted);
-  const entries = await inboxEntries(rpc, mailbox, id, count, at);
+  const kept = known && toHex(known.league) === toHex(id) && known.messages.length <= count && (known.block ?? 0) <= block ? known.messages : [];
+  const start = kept.length;
+  const entries = await inboxEntries(rpc, mailbox, id, count, at, start);
 
   const leagueTopic = `0x${toHex(id)}`;
   const logsOfBlock = new Map();
-  const messages = [];
-  for (let index = 0; index < count; index++) {
-    const [from, inBlock, timestamp, fingerprint] = entries[index];
+  const messages = [...kept];
+  for (let index = start; index < count; index++) {
+    const [from, inBlock, timestamp, fingerprint] = entries[index - start];
     const blockNumber = Number(inBlock);
     if (!logsOfBlock.has(blockNumber)) logsOfBlock.set(blockNumber, await mailboxLogs(rpc, mailbox, leagueTopic, blockNumber));
     let found = null;

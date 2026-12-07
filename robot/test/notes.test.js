@@ -145,6 +145,23 @@ test("a missed lock gets one note for its match, and never a second, even after 
   assert.match(said.at(-1), /could not be written \(GitHub answered 503\)/);
 });
 
+test("a football match missed on all three of its predictions gets one note, with the picks added up", async () => {
+  const hub = github();
+  const notes = notesOn(hub);
+  const part = { label: "Premier League: Brentford v Man City", kickoff: 1_796_500_800 };
+  const said = [];
+  const left = await noteMissed({ missed: [{ ...part, id: "a1", count: 5 }, { ...part, id: "a2", count: 3 }, { ...part, id: "a3", count: 7 }], notes, say: (line) => said.push(line) });
+  assert.deepEqual(left, []);
+  assert.equal(hub.issues.length, 1, "one note, not three");
+  assert.match(hub.issues[0].body, /\*\*15 sealed picks were affected\.\*\*/);
+  assert.equal(said.length, 1);
+  // If it cannot be written, all three parts are handed back to be tried again.
+  hub.down = true;
+  const other = { label: "La Liga: Rayo Vallecano v Levante", kickoff: 1_796_500_800 };
+  const back = await noteMissed({ missed: [{ ...other, id: "b1", count: 3 }, { ...other, id: "b2", count: 2 }], notes });
+  assert.deepEqual(back.map((m) => m.id), ["b1", "b2"]);
+});
+
 test("a result the feed changed after it was recorded gets one note, and Kickoff keeps the first", async () => {
   const hub = github();
   const notes = notesOn(hub);

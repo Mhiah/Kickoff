@@ -148,11 +148,15 @@ export async function becomeALeague({ node, sender, processor, opener, mailbox =
 export function createChain({ node, league, processor, circuit, sender, mailbox = XLAYER.mailbox, sites = XLAYER.sites }) {
   const id = fromHex(league);
   const { account } = parseLeagueId(id);
+  // What has been read of the league's inbox so far. Each read fetches only the messages sent
+  // since, so a read takes the same few seconds on the hundredth day as on the first.
+  let seen = null;
   return {
     account,
     /** What is on X Layer for each match: Map(match id -> { announced, lock, resulted }). */
     async read() {
-      const got = await fetchLeague({ node, mailbox, league: id });
+      const got = await fetchLeague({ node, mailbox, league: id, known: seen });
+      seen = got;
       const { matches } = await readLeague({ league: id, account: got.account, messages: got.messages });
       return new Map(matches.map((m) => [toHex(m.id), { announced: true, lock: m.lock, resulted: m.state !== "pending" }]));
     },

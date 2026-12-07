@@ -127,6 +127,32 @@ test("fetching an inbox gives back every message exactly as it was sent", async 
   });
 });
 
+test("a reader that keeps what it fetched asks only for the messages sent since, and ends up with the same inbox", async () => {
+  const { node, inbox } = await seasonOnANode();
+  const whole = await fetchLeague({ node: node.ask, league: LEAGUE });
+  // The same inbox, known up to its fifth message: only the rest is fetched.
+  const known = { ...whole, messages: whole.messages.slice(0, 5), block: whole.block };
+  const calls = [];
+  const counting = (method, params) => (calls.push(method), node.ask(method, params));
+  const again = await fetchLeague({ node: counting, league: LEAGUE, known });
+  assert.equal(again.messages.length, inbox.messages.length);
+  again.messages.forEach((m, i) => {
+    assert.equal(m.index, i);
+    assert.equal(toHex(m.payload), toHex(whole.messages[i].payload));
+  });
+  const fresh = [];
+  await fetchLeague({ node: (method, params) => (fresh.push(method), node.ask(method, params)), league: LEAGUE });
+  assert.ok(calls.length < fresh.length, `fewer questions to the node: ${calls.length} against ${fresh.length}`);
+  // Knowing all of it, nothing but the count is asked again.
+  const none = [];
+  const same = await fetchLeague({ node: (method, params) => (none.push(method), node.ask(method, params)), league: LEAGUE, known: whole });
+  assert.equal(same.messages.length, inbox.messages.length);
+  assert.ok(!none.includes("eth_getLogs"), "no message is fetched twice");
+  // What was kept for another league is not used.
+  const other = await fetchLeague({ node: node.ask, league: LEAGUE, known: { ...whole, league: new Uint8Array(32) } });
+  assert.equal(other.messages.length, inbox.messages.length);
+});
+
 test("the table built from a node is the table: ada 7, bola 4, chidi 1", async () => {
   const { node } = await seasonOnANode();
   const got = await table(node);

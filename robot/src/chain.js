@@ -22,8 +22,9 @@
 //
 // Nothing here signs or sends anything itself. It is handed a `chain` that can read the league and
 // send to it, and a `server` that can be asked for bundles, so every rule can be checked with
-// stand-ins. The record on X Layer is always read before writing, so starting the robot again, or
-// running two by mistake, never writes the same thing twice.
+// stand-ins. The record on X Layer is read once a round before writing (only what is new since
+// the last read is fetched), so starting the robot again, or running two by mistake, never writes
+// the same thing twice.
 
 import { buildBundle, fromHex, lockMessage, matchMessage, resultMessage, toHex } from "../../engine/src/index.js";
 
@@ -53,7 +54,10 @@ export function nextLock(fixtures, now, memory) {
 
 /**
  * Do everything that is due now.
- * @param now       the time in seconds
+ * @param now       the time in seconds, when the round started
+ * @param clock     the time in seconds, asked again just before each lock. A round can take
+ *                  minutes, and a lock is only worth sending while there is still time before
+ *                  kickoff by the clock, not by when the round started
  * @param league    Kickoff's id on X Layer, as hex
  * @param fixtures  the server's list of matches
  * @param server    { bundle(match) -> { count, root, entries }, openings(match) -> text or null,
@@ -70,7 +74,7 @@ export function nextLock(fixtures, now, memory) {
  *   missed  the matches found this time whose sealed picks were not locked on X Layer before
  *           kickoff: [{ id, label, kickoff, count }]. Each is reported once.
  */
-export async function chainTick({ now, league, fixtures, server, chain, memory, since = 0, opener = null }) {
+export async function chainTick({ now, clock = () => now, league, fixtures, server, chain, memory, since = 0, opener = null }) {
   const did = [];
   const problems = [];
   const missed = [];
@@ -78,45 +82,73 @@ export async function chainTick({ now, league, fixtures, server, chain, memory, 
   const onChain = async (id) => ((record ??= await chain.read()).get(id) ?? { announced: false, lock: null, resulted: false });
   const reread = () => (record = null);
 
-  for (const f of [...fixtures].sort((a, b) => a.kickoff - b.kickoff)) {
-    if (f.kickoff < now - LOOK_BACK || lockTime(f) > now) continue;
+  // What the robot has just written itself, so X Layer need not be read again to know it.
+  const wrote = (id, change) => {
+    if (!record) return;
+    record.set(id, { announced: false, lock: null, resulted: false, ...record.get(id), ...change });
+  };
+  const ordered = [...fixtures].sort((a, b) => a.kickoff - b.kickoff);
 
-    // ---- lock, between picks closing and kickoff
-    if (now < f.kickoff && !memory.locked.has(f.id) && !memory.nobody.has(f.id) && !memory.missed.has(f.id)) {
-      try {
-        const bundle = await server.bundle(f.id);
-        if (bundle.count === 0) {
-          memory.nobody.add(f.id);
-        } else {
-          const there = await onChain(f.id);
-          if (there.lock && toHex(there.lock.root) === bundle.root) {
-            memory.locked.add(f.id);
-          } else if (now >= f.kickoff - TOO_LATE) {
-            memory.missed.add(f.id);
-            missed.push({ id: f.id, label: f.label, kickoff: f.kickoff, count: bundle.count });
-            problems.push(`${f.label}: there was not enough time left to lock ${bundle.count} sealed ${bundle.count === 1 ? "pick" : "picks"} before kickoff. They do not count.`);
-          } else {
-            if (!there.announced) {
-              await chain.send(await matchMessage(league, { sport: f.sport, kickoff: f.kickoff, bestOf: 0, label: f.label }));
-              did.push(`${f.label}: announced`);
-            }
-            // The bundle is rebuilt here from the entries, so what is locked is what the picks
-            // engine works out, not a number taken on trust from the server.
-            const built = await buildBundle({ league, match: f.id, entries: bundle.entries });
-            if (toHex(built.root) !== bundle.root) throw new Error("the server's bundle does not add up to the fingerprint it gave");
-            await chain.send(await lockMessage(built));
-            memory.locked.add(f.id);
-            reread();
-            did.push(`${f.label}: locked ${bundle.count} sealed ${bundle.count === 1 ? "pick" : "picks"}, ${f.kickoff - now} seconds before kickoff`);
-          }
-        }
-      } catch (error) {
-        problems.push(`${f.label}: could not be locked this time (${error.message}). It will be tried again.`);
-        reread();
+  // ---- locks come first. Every lock that is due is written before anything else in the round,
+  // so opening, scoring and publishing other matches can never hold one up until after kickoff.
+  for (const f of ordered) {
+    if (lockTime(f) > now || now >= f.kickoff) continue;
+    if (memory.locked.has(f.id) || memory.nobody.has(f.id) || memory.missed.has(f.id)) continue;
+    try {
+      const bundle = await server.bundle(f.id);
+      if (bundle.count === 0) {
+        memory.nobody.add(f.id);
+        continue;
       }
-      continue;
+      const there = await onChain(f.id);
+      if (there.lock && toHex(there.lock.root) === bundle.root) {
+        memory.locked.add(f.id);
+        continue;
+      }
+      // The clock is asked now, not taken from when the round started: a lock that could land
+      // after kickoff is not sent at all.
+      if (clock() >= f.kickoff - TOO_LATE) {
+        memory.missed.add(f.id);
+        missed.push({ id: f.id, label: f.label, kickoff: f.kickoff, count: bundle.count });
+        problems.push(`${f.label}: there was not enough time left to lock ${bundle.count} sealed ${bundle.count === 1 ? "pick" : "picks"} before kickoff. They do not count.`);
+        continue;
+      }
+      if (!there.announced) {
+        await chain.send(await matchMessage(league, { sport: f.sport, kickoff: f.kickoff, bestOf: 0, label: f.label }));
+        wrote(f.id, { announced: true });
+        did.push(`${f.label}: announced`);
+      }
+      // The bundle is rebuilt here from the entries, so what is locked is what the picks
+      // engine works out, not a number taken on trust from the server.
+      const built = await buildBundle({ league, match: f.id, entries: bundle.entries });
+      if (toHex(built.root) !== bundle.root) throw new Error("the server's bundle does not add up to the fingerprint it gave");
+      if (clock() >= f.kickoff - TOO_LATE) {
+        // The announcement took the time that was left.
+        memory.missed.add(f.id);
+        missed.push({ id: f.id, label: f.label, kickoff: f.kickoff, count: bundle.count });
+        problems.push(`${f.label}: there was not enough time left to lock ${bundle.count} sealed ${bundle.count === 1 ? "pick" : "picks"} before kickoff. They do not count.`);
+        continue;
+      }
+      await chain.send(await lockMessage(built));
+      const landed = clock();
+      if (landed < f.kickoff) {
+        // The lock was confirmed on X Layer before this moment, so before kickoff.
+        memory.locked.add(f.id);
+        wrote(f.id, { announced: true, lock: { root: built.root } });
+        did.push(`${f.label}: locked ${bundle.count} sealed ${bundle.count === 1 ? "pick" : "picks"}, ${f.kickoff - landed} seconds before kickoff`);
+      } else {
+        // Confirmed only after kickoff: whether it counts is read from X Layer after kickoff.
+        reread();
+        problems.push(`${f.label}: its lock was only confirmed after kickoff. X Layer is read again to see whether it counts.`);
+      }
+    } catch (error) {
+      problems.push(`${f.label}: could not be locked this time (${error.message}). It will be tried again.`);
+      reread();
     }
-    if (now < f.kickoff) continue;
+  }
+
+  for (const f of ordered) {
+    if (f.kickoff < now - LOOK_BACK || now < f.kickoff) continue;
 
     // ---- after kickoff: only matches whose lock made it on to X Layer in time have anything more to do
     if (memory.nobody.has(f.id) || memory.missed.has(f.id)) continue;
@@ -194,7 +226,7 @@ export async function chainTick({ now, league, fixtures, server, chain, memory, 
         if (f.state === "final" && !Number.isInteger(f.resultByte)) throw new Error("the match is finished but has no result");
         await chain.send(resultMessage(fromHex(f.id), f.state === "void" ? "void" : f.resultByte));
         memory.resulted.add(f.id);
-        reread();
+        wrote(f.id, { resulted: true });
         did.push(f.state === "void" ? `${f.label}: recorded as off. Nobody scores.` : `${f.label}: result recorded${f.score ? ` (${f.score})` : ""}`);
       } catch (error) {
         problems.push(`${f.label}: its result could not be recorded this time (${error.message}). It will be tried again.`);

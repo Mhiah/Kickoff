@@ -121,7 +121,7 @@ if (walletKey && processor && circuit) {
     const opener = createOpener(walletKey);
     say(`Predictions are locked to this robot's key: ${envelopeKeysFrom(walletKey).publicKey}`);
     chainRound = async (fixtures) => {
-      const out = await chainTick({ now: clock(), league, fixtures, server: kickoff, chain, memory, since: LIVE_SINCE, opener });
+      const out = await chainTick({ now: clock(), clock, league, fixtures, server: kickoff, chain, memory, since: LIVE_SINCE, opener });
       unnoted = await noteMissed({ missed: [...unnoted, ...out.missed], notes, say });
       return out;
     };

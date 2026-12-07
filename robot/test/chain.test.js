@@ -94,7 +94,7 @@ async function world() {
   chain.read = async () => (w.reads++, read());
   w.tick = async ({ patient = false } = {}) => {
     if (!patient) w.memory.lookedAt.clear(); // most checks here do not wait ten minutes between looks
-    return chainTick({ now: clock.now, league: LEAGUE, fixtures: await kickoff.fixtures(), server, chain, memory: w.memory, opener: w.opener ?? null });
+    return chainTick({ now: clock.now, clock: () => clock.now, league: LEAGUE, fixtures: await kickoff.fixtures(), server, chain, memory: w.memory, opener: w.opener ?? null });
   };
   w.kinds = () => inbox.map((m) => parseMessage(m.payload).kind);
   return w;
@@ -649,6 +649,102 @@ test("the robot does not keep asking: X Layer is read only when needed, and open
   assert.equal(w.reads, afterLock, "X Layer was not read again: the robot already knew the match was locked");
   assert.equal(asked, 1, "the server was asked for opened picks once in those seven minutes");
   assert.equal(Object.keys(w.files).length, 1);
+});
+
+// ---- a busy kickoff: many matches closing together, and an X Layer that is slow to answer
+
+/** Five more matches kicking off with Arsenal v Chelsea, each predicted by one player. */
+async function busySaturday(w) {
+  const teams = [["Leeds", "Ipswich"], ["Villa", "Palace"], ["Bournemouth", "Hull"], ["Man United", "Coventry"], ["Brentford", "Man City"]];
+  for (const [home, away] of teams) {
+    const facts = { comp: "pl", sport: FOOTBALL, home, away, kickoff: w.f.football.kickoff, label: `Premier League: ${home} v ${away}` };
+    const name = home.toLowerCase().replace(/ /g, "");
+    w.f[name] = { id: toHex(await matchId(LEAGUE, { sport: facts.sport, kickoff: facts.kickoff, bestOf: 0, label: facts.label })), feedId: `test:${name}`, state: "scheduled", ...facts };
+    await w.kickoff.putFixtures({ fixtures: [w.f[name]] });
+    await phone(w, name, { home: 1, away: 1 });
+  }
+  await phone(w, "football", { home: 2, away: 1 });
+}
+/** X Layer as slow as it was on 5 December: a minute to read the league, forty seconds a message. */
+function slowly(w, { read = 60, send = 40 } = {}) {
+  const { read: r, send: s } = w.chain;
+  w.chain.read = async () => { w.clock.now += read; return r(); };
+  w.chain.send = async (message) => { w.clock.now += send; return s(message); };
+}
+
+test("a busy kickoff: six matches close together on a slow X Layer, X Layer is read once, and every lock is in before kickoff", async () => {
+  const w = await world();
+  await busySaturday(w);
+  slowly(w);
+  w.clock.now = lockTime(w.f.football);
+  const round = await w.tick();
+  assert.equal(w.reads, 1, "X Layer was read once in the round, not once for every lock");
+  const locked = round.did.filter((line) => /: locked /.test(line));
+  assert.equal(locked.length, 6);
+  assert.deepEqual(round.problems, []);
+  assert.ok(w.sent.every((at) => at < w.f.football.kickoff), "every message landed before kickoff");
+  // The time said is the time that was really left when each lock landed.
+  const left = locked.map((line) => Number(line.match(/, (\d+) seconds before kickoff/)[1]));
+  assert.deepEqual(left, [...left].sort((a, b) => b - a), "each one later than the one before");
+  assert.equal(left.at(-1), w.f.football.kickoff - w.sent.at(-1));
+  // Kickoff's server is told every one was locked.
+  assert.equal(w.server.reports.filter((r) => r.endsWith(" locked")).length, 6);
+});
+
+test("locks come first: a match that has just finished is opened, scored and published only after the locks that are due", async () => {
+  const w = await world();
+  // Arsenal v Chelsea is over and waits to be scored; the Knicks game is about to close.
+  await phone(w, "football", { home: 2, away: 1 });
+  w.clock.now = lockTime(w.f.football);
+  await w.tick();
+  await phone(w, "basketball", { winner: "home", band: "A" });
+  w.clock.now = lockTime(w.f.basketball);
+  await finish(w, "football", { home: 2, away: 1 }, "2 – 1");
+  const before = w.inbox.length;
+  slowly(w, { read: 0, send: 120 });
+  const round = await w.tick();
+  const kinds = w.kinds().slice(before);
+  assert.deepEqual(kinds, ["match", "lock", "result"], "the Knicks game was announced and locked before Arsenal v Chelsea's result was written");
+  assert.ok(round.did.some((line) => /NBA: Knicks v Bucks: locked 1 sealed pick/.test(line)));
+});
+
+test("the clock is asked before every lock: once it is too late, nothing more is sent, and only locks in before kickoff count", async () => {
+  const w = await world();
+  await busySaturday(w);
+  // An X Layer so slow that only the first few locks can make it.
+  slowly(w, { read: 0, send: 150 });
+  w.clock.now = lockTime(w.f.football);
+  const round = await w.tick();
+  const locked = round.did.filter((line) => /: locked /.test(line)).length;
+  assert.ok(locked >= 1 && locked < 6, `some were locked in time (${locked}), not all`);
+  const late = round.problems.filter((line) => /only confirmed after kickoff/.test(line)).length;
+  assert.equal(locked + round.missed.length + late, 6, "every match was locked in time, said to be missed, or left for X Layer to decide");
+  assert.ok(round.missed.length >= 1, "once there was no time left, nothing more was sent");
+  // What counts is what X Layer says was locked before kickoff, and the robot agrees with it.
+  const { matches } = await readLeague({ league: fromHex(LEAGUE), account: ACCOUNT, messages: w.inbox });
+  assert.equal(matches.filter((m) => m.lock).length, locked);
+  assert.equal(w.server.reports.filter((r) => r.endsWith(" locked")).length, locked);
+});
+
+test("a lock that is only confirmed after kickoff is not counted as locked, and X Layer decides", async () => {
+  const w = await world();
+  await phone(w, "football", { home: 2, away: 1 });
+  w.clock.now = w.f.football.kickoff - TOO_LATE - 5;
+  // The announcement lands quickly; the lock takes longer than the time left.
+  let sends = 0;
+  const send = w.chain.send;
+  w.chain.send = async (message) => { sends++; if (sends === 2) w.clock.now = w.f.football.kickoff + 3; return send(message); };
+  const round = await w.tick();
+  assert.ok(!w.memory.locked.has(w.f.football.id), "not marked as locked");
+  assert.ok(round.problems.some((line) => /Arsenal v Chelsea: its lock was only confirmed after kickoff/.test(line)));
+  assert.ok(!round.did.some((line) => /: locked /.test(line)));
+  // The next round reads X Layer: the lock is stamped after kickoff, so it never counts, and the server is told so.
+  w.chain.send = send;
+  w.clock.now += 60;
+  const next = await w.tick();
+  assert.deepEqual(next.missed.map((m) => m.label), ["Premier League: Arsenal v Chelsea"]);
+  assert.ok(w.server.reports.includes("Arsenal missed"));
+  assert.ok(!w.server.reports.includes("Arsenal locked"));
 });
 
 test("a football match as three predictions: replaced on the list, locked, opened by the robot, scored, and read back from the chain", async () => {

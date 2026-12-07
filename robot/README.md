@@ -8,7 +8,7 @@ Kickoff's robot: the program that does by itself what nobody should have to do b
 > ([the run](https://github.com/Mhiah/Kickoff/actions/runs/45319717010)).
 > **Also running live, since 24 November 2026:** its work on X Layer. It locks each match's sealed
 > picks before kickoff, records each result, and publishes the opened picks, through TapeOut's
-> mailbox and site store. It is rehearsed on a private copy of X Layer on every change. 107 tests.
+> mailbox and site store. It is rehearsed on a private copy of X Layer on every change. 112 tests.
 
 ## What it does now
 
@@ -45,15 +45,24 @@ record on X Layer. The robot writes that record, as the league, through TapeOut:
 
 A lock only counts if it is on X Layer before kickoff, so this is the one job where timing
 matters. The robot is awake within a second of the moment each lock becomes possible, which leaves
-almost the full ten minutes. If something goes wrong it tries again every twenty seconds. If it
-wakes with less than thirty seconds left it does not try, and says plainly that those picks do not
-count.
+almost the full ten minutes. If something goes wrong it tries again every twenty seconds.
+
+- **Locks come first.** In each round every lock that is due is written before anything else, so
+  opening, scoring and publishing other matches can never hold one up.
+- **It reads X Layer once a round, and only what is new.** It keeps what it has already read of
+  the league's inbox and fetches only the messages sent since, so a busy kickoff, with many matches
+  closing together, takes the same few seconds a lock on the first day did.
+- **It asks the clock before every lock,** not just when the round starts. With less than thirty
+  seconds left it does not send, and says plainly that those picks do not count. A lock confirmed
+  only after kickoff is never treated as locked: X Layer decides, and a lock stamped at or after
+  kickoff never counts.
 
 Other things it is careful about:
 
 - **A match nobody picked costs nothing.** It is never announced or locked.
 - **It reads before it writes.** Starting the robot again, or running two by mistake, never writes
-  the same thing twice.
+  the same thing twice. What it has just written itself it remembers for the rest of the round,
+  instead of reading X Layer again.
 - **It does not take the server's word.** It rebuilds each bundle from its entries with the picks
   engine, and refuses to lock one that does not add up to the fingerprint the server gave.
 - **It does not write at all if the server and the wallet disagree about which league this is**,
@@ -151,7 +160,8 @@ each it opens a note under this repository's **Issues**, which GitHub sends on b
   sees the wallet topped up.
 - **A match's picks were not locked in time.** If the robot was too late for a lock, or was not
   awake for it at all, it opens one note naming the match and how many sealed picks were
-  affected. There is only ever one note for a match.
+  affected. There is only ever one note for a match: a football match's three predictions are
+  added up into it.
 
 The robot also tells Kickoff's server how every lock went. The server gives points only for a
 match it has been told was locked, so a match whose lock was missed scores for nobody, on Kickoff
@@ -228,6 +238,10 @@ Every run's report is on its own page.
 
 - **Nothing stands in for the robot.** If it is late for a lock, or its wallet has run dry, that
   match's picks are not locked and nobody scores for it. It warns before its wallet runs low.
+- **It was late on 2 and 5 December.** Before each lock it read the league's whole history on
+  X Layer again, which took longer every day. With several matches kicking off together, some
+  locks landed after kickoff, and those matches scored for nobody (the notes under Issues). Since
+  7 December it reads only what is new and does every lock first.
 - **A big match costs more to publish.** The league's site takes a file in pieces of 24,000
   bytes, about 32 opened picks to a piece, and each piece is one transaction. The robot sends as
   many pieces as the file needs, so any number of players can pick the same match. The whole file
