@@ -66,7 +66,9 @@ const chain = createChain({ store });
 // press of "Show more". The device always asks for twenty more than this, to have them ready.
 // `door` is what has happened on the first page: whether the code box is showing, and the name
 // someone typed that already plays.
-const looking = { part: "matches", board: "everyone", week: false, rows: { everyone: 20, brand: 20 }, door: { code: false, taken: null } };
+const looking = { part: "matches", board: "everyone", rows: { everyone: 20, weekly: 20, brand: 20 }, door: { code: false, taken: null } };
+// How many rows of the main and weekly leaderboards to ask the server for: twenty more than are showing.
+const asked = () => ({ top: looking.rows.everyone + 20, weekTop: looking.rows.weekly + 20 });
 const matches = createFixtures({ store, client, competitions: COMPETITIONS, sample: { league: SAMPLE_LEAGUE, fixtures: sampleFixtures } });
 
 document.body.insertAdjacentHTML("afterbegin", frame());
@@ -314,11 +316,11 @@ document.addEventListener("click", async (event) => {
   // them away again. The device keeps twenty more rows than are showing, so the next twenty
   // show at once. Then the twenty after them are fetched, ready for the next press.
   if (target.matches("[data-rows]")) {
-    const which = target.dataset.rows === "brand" ? "brand" : "everyone";
+    const which = ["brand", "weekly"].includes(target.dataset.rows) ? target.dataset.rows : "everyone";
     looking.rows[which] = Math.max(20, looking.rows[which] + Number(target.dataset.by));
     const mine = await groups.view();
-    const getMore = () => (which === "brand" ? brandTable.refresh(mine.brand?.code ?? null, { groupTop: looking.rows.brand + 20 }) : table.refresh(mine.group?.code ?? null, { top: looking.rows.everyone + 20 }));
-    const board = which === "brand" ? brandTable.view(mine.brand?.code ?? null)?.group : table.view(mine.group?.code ?? null)?.everyone;
+    const getMore = () => (which === "brand" ? brandTable.refresh(mine.brand?.code ?? null, { groupTop: looking.rows.brand + 20 }) : table.refresh(mine.group?.code ?? null, asked()));
+    const board = which === "brand" ? brandTable.view(mine.brand?.code ?? null)?.group : table.view(mine.group?.code ?? null)?.[which];
     const kept = (board?.rows ?? []).filter((row) => !row.below).length;
     if (kept < Math.min(looking.rows[which], board?.players ?? 0)) {
       // Not on the device yet, on a slow connection: the button says so while it waits.
@@ -341,13 +343,6 @@ document.addEventListener("click", async (event) => {
     looking.board = target.dataset.board;
     for (const chip of target.parentElement.children) chip.setAttribute("aria-pressed", String(chip === target));
     for (const board of view.querySelectorAll("[data-board-of]")) board.hidden = board.dataset.boardOf !== target.dataset.board;
-    return;
-  }
-  // The league screen: the star after the player of the week's name says why it is there.
-  if (target.matches("[data-week-star]")) {
-    looking.week = !looking.week;
-    for (const star of view.querySelectorAll("[data-week-star]")) star.setAttribute("aria-expanded", String(looking.week));
-    for (const note of view.querySelectorAll(".week-note")) note.hidden = !looking.week;
     return;
   }
   // The league screen on a phone: the matches, or the table.
@@ -571,7 +566,7 @@ async function carry() {
     if (ctx.real && !document.hidden && (stirred || tableFor !== group || (showsTables && Date.now() - tableAskedAt >= 5 * 60_000))) {
       tableAskedAt = Date.now();
       tableFor = group;
-      changed = (await table.refresh(group, { top: looking.rows.everyone + 20 })) || changed;
+      changed = (await table.refresh(group, asked())) || changed;
     }
     // A brand's own leaderboard, by the same rule: asked for when something changed, when what is
     // kept is for another brand, and otherwise at most every five minutes while the Brand tab is open.

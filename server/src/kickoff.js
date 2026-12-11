@@ -334,12 +334,13 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
   const tables = async () => {
     const stamp = (await store.get("table-stamp")) ?? "start";
     const kept = await store.get("table-kept");
-    if (kept?.stamp === stamp && kept.weeks) return kept;
+    if (kept?.stamp === stamp && kept.weekly) return kept;
     const people = await store.tableAll("people");
     const owner = await store.tableAll("owner-of");
     const tally = new Map(Object.keys(people).map((key) => [key, { threes: 0, ones: 0 }]));
-    // The same points, also added up by the week their match kicked off in, for the player of
-    // the week. Only the two newest weeks with points are kept: nothing older is ever shown.
+    // The same points, also added up by the week their match kicked off in, for the weekly
+    // leaderboard and the player of the week. Only the two newest weeks with points are kept:
+    // this week's and last week's. Nothing older is ever shown.
     const byWeek = new Map();
     for (const [match, about] of Object.entries(await store.tableAll("scored"))) {
       for (const [player, points] of Object.entries(await store.tableAll(`points:${match}`))) {
@@ -351,7 +352,10 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
         if (points > 0 && Number.isSafeInteger(about?.kickoff)) {
           const week = weekStart(about.kickoff);
           const gained = byWeek.get(week) ?? byWeek.set(week, {}).get(week);
-          gained[key] = (gained[key] ?? 0) + points;
+          const g = (gained[key] ??= { threes: 0, ones: 0, points: 0 });
+          if (points === 3) g.threes++;
+          else if (points === 1) g.ones++;
+          g.points += points;
         }
       }
     }
@@ -359,9 +363,9 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
       .map(([key, t]) => ({ key, name: people[key].name, joinedAt: people[key].joinedAt, ...t, points: 3 * t.threes + t.ones, ...(people[key].brands ? { brands: people[key].brands } : {}) }))
       .sort((a, b) => b.points - a.points || a.joinedAt - b.joinedAt || a.key.localeCompare(b.key));
     rows.forEach((row, i) => (row.place = i + 1));
-    const weeks = Object.fromEntries([...byWeek].sort((a, b) => b[0] - a[0]).slice(0, 2));
-    await store.set("table-kept", { stamp, rows, weeks });
-    return { rows, weeks };
+    const weekly = Object.fromEntries([...byWeek].sort((a, b) => b[0] - a[0]).slice(0, 2));
+    await store.set("table-kept", { stamp, rows, weekly });
+    return { rows, weekly };
   };
   const everyone = async () => (await tables()).rows;
 
@@ -983,6 +987,12 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
      *   group     { players, rows }: the same for the group, in full, or null. For a group run by
      *             a brand it is the top of the group with this player's own row, like `everyone`,
      *             and each row also carries `players`, the ids that player picks with
+     *   weekly    { from, to, players, rows, winner }: the weekly leaderboard. Only points from
+     *             matches that kick off this week, Monday 00:00 to Sunday 24:00 UTC, so it starts
+     *             empty again every Monday at midnight UTC. Only players with a point this week
+     *             are on it. `rows` is its top, with this player's own row (marked `below`) if
+     *             they are further down. `winner` is last week's player of the week among
+     *             everybody, { name, points, you }, or null.
      *   week      { from, to, everyone, group }: the last finished week, Monday to Sunday (UTC),
      *             and its player of the week among everybody and in the group, each
      *             { name, points, you } or null if nobody gained a point that week
@@ -995,12 +1005,13 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
      * A row is { place, name, threes, ones, points, you }. Nothing in it says who a player is
      * beyond their name.
      */
-    async table({ player, now, code = null, top: wanted = TABLE_TOP, groupTop: wantedInGroup = TABLE_TOP }) {
+    async table({ player, now, code = null, top: wanted = TABLE_TOP, groupTop: wantedInGroup = TABLE_TOP, weekTop: wantedThisWeek = TABLE_TOP }) {
       // A leaderboard is sent from the top, twenty rows to begin with. The website asks for more,
       // twenty at a time, when someone presses "Show 20 more".
       const rowsFor = (n) => (Number.isInteger(n) ? Math.min(Math.max(n, TABLE_TOP), TABLE_MOST) : TABLE_TOP);
       const TOP_ALL = rowsFor(wanted);
       const TOP_GROUP = rowsFor(wantedInGroup);
+      const TOP_WEEK = rowsFor(wantedThisWeek);
       const me = await ensurePerson(player, now);
       let all = await everyone();
       let members = null;
@@ -1027,12 +1038,14 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
       // The player of the week: whoever gained the most points from matches that kicked off in
       // the last finished week, Monday to Sunday. A tie goes the way the leaderboard's do, to
       // whoever joined first. Nobody, if nobody gained a point that week.
-      const lastWeek = weekStart(now) - WEEK;
-      const gained = (await tables()).weeks[lastWeek] ?? {};
+      const thisWeek = weekStart(now);
+      const lastWeek = thisWeek - WEEK;
+      const { weekly: byWeek } = await tables();
+      const gained = byWeek[lastWeek] ?? {};
       const best = (rows) => {
         let top = null;
         for (const row of rows) {
-          const points = gained[row.key] ?? 0;
+          const points = gained[row.key]?.points ?? 0;
           if (points === 0) continue;
           const ahead = !top || points > top.points || (points === top.points && (row.joinedAt < top.row.joinedAt || (row.joinedAt === top.row.joinedAt && row.key < top.row.key)));
           if (ahead) top = { row, points };
@@ -1042,6 +1055,14 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
       const show = (row, place, extra = {}) => ({ place, name: row.name, threes: row.threes, ones: row.ones, points: row.points, you: row.key === me, ...extra });
       const top = all.slice(0, TOP_ALL).map((row) => show(row, row.place));
       if (mine && mine.place > TOP_ALL) top.push(show(mine, mine.place, { below: true }));
+      // The weekly leaderboard: this week's points only, in the same order as the main one (most
+      // points first, then whoever joined first). Every point is still on the main one too.
+      const sofar = byWeek[thisWeek] ?? {};
+      const inWeek = all.filter((row) => sofar[row.key]?.points > 0).map((row) => ({ ...row, ...sofar[row.key] }));
+      inWeek.sort((a, b) => b.points - a.points || a.joinedAt - b.joinedAt || a.key.localeCompare(b.key));
+      const weekRows = inWeek.slice(0, TOP_WEEK).map((row, i) => show(row, i + 1));
+      const atWeek = inWeek.findIndex((row) => row.key === me);
+      if (atWeek >= TOP_WEEK) weekRows.push(show(inWeek[atWeek], atWeek + 1, { below: true }));
       let inGroup = members ? all.filter((row) => members.has(row.key)) : null;
       let groupRows = inGroup ? inGroup.map((row, i) => show(row, i + 1)) : null;
       if (brand) {
@@ -1076,6 +1097,7 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
       return {
         everyone: { players: all.length, rows: top },
         group: inGroup ? { players: inGroup.length, rows: groupRows } : null,
+        weekly: { from: thisWeek, to: thisWeek + WEEK, players: inWeek.length, rows: weekRows, winner: best(all) },
         week: { from: lastWeek, to: lastWeek + WEEK, everyone: best(all), group: inGroup ? best(inGroup) : null },
         you: { place: mine?.place ?? null, points: mine?.points ?? 0, threes: mine?.threes ?? 0, ones: mine?.ones ?? 0, wrong: played.filter((p) => p.points === 0 && !p.missed).length },
         played: played.slice(0, PLAYED_SHOWN),
