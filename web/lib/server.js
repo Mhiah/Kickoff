@@ -53,7 +53,7 @@ export function createClient({ base = "", device, fetch = (...args) => globalThi
     /** This device's groups, and the wallet it has linked if any: { groups, wallet }. */
     mine: () => signed("/api/me/groups"),
     /** The League screen's numbers: both tables, and this player's place and finished matches. */
-    table: ({ group = null, top, groupTop } = {}) => signed("/api/me/table", { group, ...(top ? { top } : {}), ...(groupTop ? { groupTop } : {}) }),
+    table: ({ group = null, top, groupTop, weekTop } = {}) => signed("/api/me/table", { group, ...(top ? { top } : {}), ...(groupTop ? { groupTop } : {}), ...(weekTop ? { weekTop } : {}) }),
     /** Link a wallet: the note it signed, and when. Returns { wallet, linkedAt, carried, groups }. */
     linkWallet: ({ wallet, linkAt, signature }) => signed("/api/wallet", { wallet, linkAt, signature }),
     /** Leave a locked copy of this phone's key for another phone to collect (lib/move.js). */

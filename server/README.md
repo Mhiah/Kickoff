@@ -6,7 +6,7 @@ picks so they can be locked on X Layer together.
 > [!NOTE]
 > **What is here:** the server's rules as tested code, the way a device proves it is itself, the
 > addresses the website will talk to, the connection to a real database, the entry point a web
-> host uses, and a version that runs on your own computer. 140 tests.
+> host uses, and a version that runs on your own computer. 142 tests.
 > **Online** at <https://kick0ff.com> (every address under `/api/`), with a real
 > database. The website uses it for names, groups, brands, sealed picks and the leaderboards, and
 > the robot keeps its list of real matches up to date.

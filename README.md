@@ -57,8 +57,8 @@ they got wrong quietly disappear.
    kickoff.
 5. **After the match, the result comes in by itself** and every prediction is opened by Kickoff's
    robot. Nobody has to come back for that. Everyone is scored by the same fixed rule.
-6. **The leaderboards update:** one for your group and one for everyone who plays. Every prediction,
-   right or wrong, stays on your record for good.
+6. **The leaderboards update:** one for everyone who plays, one for this week only, and one for your
+   group. Every prediction, right or wrong, stays on your record for good.
 
 ### The competitions and the points
 
@@ -166,8 +166,10 @@ Nothing below needs a wallet, an account or Kickoff's permission.
 
 - There are new real matches every week, in six competitions.
 - The leaderboard moves after every match, and nobody shares a place.
-- Each Monday there is a new player of the week, among everyone and in each group: whoever gained
-  the most points in the week just finished.
+- The top three on the main Leaderboard get 🥇🥈🥉.
+- A Weekly leaderboard counts only this week's points, so a new player can top it any week. It starts
+  again every Monday at 00:00 UTC, and every point still counts on the main Leaderboard too.
+- Last week's winner, the player of the week, is shown above the Weekly leaderboard with a star.
 - Your record keeps every prediction, the hits and the misses, so calling a result means something.
 - After a match, a player can save a card of it as a picture: the final score, what they predicted,
   the points each prediction gave, and their place in the group. It is drawn on the phone and saved
@@ -339,7 +341,7 @@ through are an ordinary website, and the fixtures come from ordinary sports data
 | The prediction engine | 178 tests. Twenty-six try to cheat, and eight have an X Layer node lie about what is on chain, three of them in ways only a second node can catch | All pass; every cheat and every lie is refused ([details](engine/README.md)) |
 | The website | 151 checks, many of them run against the real server's code, and clicked through in a browser in both light and dark | All pass ([details](web/README.md)) |
 | The fixtures feed | 24 tests against saved examples, and one live run against the real feeds | All pass; the live run fetched 82 real matches ([details](feed/README.md)) |
-| The server | 140 tests. They take a name somebody has, link a wallet that did not sign, send predictions in someone else's name, play old requests back, open a different prediction from the one sealed, use the robot's addresses without its key, make up players without end from one place, guess at group codes, and change the result of a match that was locked on X Layer. They also check that a match gives points only once it was locked on X Layer, that the server signs for every sealed prediction it takes, and that a one-time code for moving phones works once, runs out, and cannot be guessed at | All pass; every one is refused ([details](server/README.md)) |
+| The server | 142 tests. They take a name somebody has, link a wallet that did not sign, send predictions in someone else's name, play old requests back, open a different prediction from the one sealed, use the robot's addresses without its key, make up players without end from one place, guess at group codes, and change the result of a match that was locked on X Layer. They also check that a match gives points only once it was locked on X Layer, that the server signs for every sealed prediction it takes, and that a one-time code for moving phones works once, runs out, and cannot be guessed at | All pass; every one is refused ([details](server/README.md)) |
 | The robot | 112 tests, run against the server's own code: new matches, results, postponements, moved matches, a failing feed, where each key is sent, being on time for every lock, six matches closing together on a slow X Layer, never writing twice, refusing a bundle that does not add up, a hundred players on one match, a lock it slept through, its notes when it needs a person, putting the website on X Layer, and going live without paying for anything twice | All pass ([details](robot/README.md)) |
 | The robot on a copy of X Layer | The robot's own code announcing, locking, recording results and publishing opened predictions through TapeOut's real contracts, signing with `cast`, then the leaderboard rebuilt from the chain alone | 11 of 11 checks passed on the first run ([rehearsal 6](docs/REHEARSAL-RESULTS.md)). It has grown since. The latest run has a hundred players who seal a prediction and never come back: the robot opens all hundred after kickoff and publishes them in 4 pieces. It also plays a football match as its three predictions, replaced on the list by the robot's own rules, locked, opened and scored, and read back from the chain as 5, 1 and 0 points. 28 of 28 checks pass |
 | What going live costs | Read from X Layer and measured on the private copy | About 0.09 OKB by the route that needs only one token ([details](docs/FEES.md)) |
@@ -361,7 +363,7 @@ results.
 | 5 | The website's screens | Done, with real matches and real numbers. |
 | 6 | Sealing a prediction for real, on the player's own device | Done. |
 | 7 | The fixtures feed | Done, and running live against the real feeds. |
-| 8 | Kickoff's server: groups, names, and sealed predictions until they are locked | Done, 140 tests, and online with a real database. Groups of up to 30, one name for each player, signed requests, a signed note for every sealed prediction it takes, a one-time code to move a player to another phone, and points only for matches that were locked on X Layer. |
+| 8 | Kickoff's server: groups, names, and sealed predictions until they are locked | Done, 142 tests, and online with a real database. Groups of up to 30, one name for each player, signed requests, a signed note for every sealed prediction it takes, a one-time code to move a player to another phone, and points only for matches that were locked on X Layer. |
 | 9 | The robot: keeps the list of matches, locks predictions before kickoff and posts results on X Layer | Done and running live, 112 tests. After kickoff it opens every prediction from its locked copy, so no player has to come back. It publishes a match's opened predictions in as many pieces as they need, tells the server how each lock went, and opens a note when its wallet runs low or a lock was missed. |
 | 10 | Joining it up: real fixtures and real leaderboards on the website | Done. The League and My record screens show real numbers: a leaderboard of everyone who plays and one of your group, both numbered from 1, with every point worked out by the scoring circuits. The Check screen is read from X Layer by the player's own browser: it shows when each of your predictions was locked, works out the group's points from what is on chain, puts them beside Kickoff's own, and says whether the order is the same. |
 | 11 | Going live on X Layer: the circuits and Kickoff's account | Done on 24 November 2026. The switch was rehearsed on a private copy first: a look that says the cost and sends nothing, and a go that needs the words GO LIVE. |

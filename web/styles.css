@@ -202,7 +202,7 @@ body.public .tabs { display: none; }
 .table.board th:nth-child(n+3), .table.board td:nth-child(n+3) { width: 54px; min-width: 54px; padding-left: 8px; padding-right: 8px; text-align: center; }
 .table.board th:last-child, .table.board td:last-child { width: 62px; min-width: 62px; padding-right: 16px; }
 .table.board th:nth-child(2) { width: 100%; }
-.table.board tr:not(.week-note):not(.gap) td:nth-child(2) { width: 100%; max-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.table.board tr:not(.gap) td:nth-child(2) { width: 100%; max-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .table.board td.n2 { font-size: 14px; }
 .table.board td.n3 { font-size: 12.5px; }
 .table tr.you td { background: var(--soft); }
@@ -435,10 +435,14 @@ h1.under { margin-top: 6px; }
 .paid .say-so.warn { color: var(--ink); }
 .fine button.link { padding: 0; font-size: inherit; }
 /* The player of the week: a star after their name. Pressing it says why, under the name. */
-.starred { white-space: nowrap; }
-.star { color: var(--gold); padding: 4px; margin: -4px -4px -4px 2px; line-height: 0; vertical-align: -2px; }
-.star svg { width: 17px; height: 17px; display: block; }
-.table tr.week-note td { padding-top: 0; border-top: 0; font-size: 14px; font-weight: 400; color: var(--muted); text-align: left; }
+/* The weekly leaderboard: last week's winner on a line of their own above it, with a star. */
+.winner { display: flex; align-items: center; gap: 10px; padding: 12px 16px; margin-bottom: 12px; font-size: 15px; }
+.winner .star { color: var(--gold); line-height: 0; flex: none; }
+.winner .star svg { width: 18px; height: 18px; display: block; }
+.winner .tag { margin-left: 6px; }
+.week-says { margin-top: 10px; }
+/* The top three on the main leaderboard: a medal in place of the number. */
+.table.board .medal { font-size: 17px; line-height: 1; }
 .remind { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 14.5px; }
 .remind + .say-so:empty { display: none; }
 .more { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 26px; font-size: 13px; }

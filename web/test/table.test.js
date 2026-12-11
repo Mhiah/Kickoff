@@ -87,10 +87,13 @@ function phone(online) {
   return self;
 }
 
-/** The rows of a table on the screen, as "place name points". `which` is "everyone" or "group". */
+/**
+ * The rows of a table on the screen, as "place name points". `which` is "everyone", "weekly" or
+ * "group". A medal for the top three is read as its place.
+ */
 function rowsOf(html, which) {
   const board = html.match(new RegExp(`data-board-of="${which}"[^>]*>(.*?)</div>\\s*(<div data-board-of|<h2>Played)`, "s"))?.[1] ?? "";
-  return [...board.matchAll(/<tr class="(you)?"><td>(\d+)<\/td><td>(?:<span class="starred">)?([^<]+)(?:<button[^>]*data-week-star.*?<\/button><\/span>)?(?:<span class="tag">you<\/span>)?<\/td><td>\d+<\/td><td>\d+<\/td><td class="pts">(\d+)<\/td>/g)].map((m) => `${m[2]} ${m[3]} ${m[4]}${m[1] ? " (you)" : ""}`);
+  return [...board.matchAll(/<tr class="(you)?"><td>(?:(\d+)|<span class="medal" role="img" aria-label="(\d)">[^<]+<\/span>)<\/td><td>([^<]+)(?:<span class="tag">you<\/span>)?<\/td><td>\d+<\/td><td>\d+<\/td><td class="pts">(\d+)<\/td>/g)].map((m) => `${m[2] ?? m[3]} ${m[4]} ${m[5]}${m[1] ? " (you)" : ""}`);
 }
 /** The rows of a brand's leaderboard, on the Brand tab. */
 function brandRows(html) {
@@ -113,8 +116,9 @@ test("the first person on Kickoff is 1st, with no points, and nothing on the scr
   assert.match(html, /Nothing played yet\./);
   assert.match(html, /<h1[^>]*>League<\/h1>/);
   for (const made of ["made up", "Funke", "Tunde", "Real Madrid", "Nothing here is live yet"]) assert.ok(!html.includes(made), `no "${made}"`);
-  // Everyone opens first; My group is there to switch to.
-  assert.match(html, /data-board="everyone" aria-pressed="true">Everyone<.*data-board="group" aria-pressed="false">My group</s);
+  // The main Leaderboard opens first; Weekly and Group are there to switch to.
+  assert.match(html, /data-board="everyone" aria-pressed="true">Leaderboard<.*data-board="weekly" aria-pressed="false">Weekly<.*data-board="group" aria-pressed="false">Group</s);
+  assert.match(html, /data-board-of="weekly"[^>]* hidden>/);
   assert.match(html, /data-board-of="group"[^>]* hidden>/);
   // On a phone the matches and the table take turns, chosen at the top of the screen.
   assert.match(html, /class="chips parts phone-only"[^>]*><button type="button" data-part="matches" aria-pressed="true">Matches<\/button><button type="button" data-part="table" aria-pressed="false">Leaderboard</);
@@ -441,7 +445,7 @@ test("offline, the tables are what the phone last saw", async () => {
   assert.equal(mya.table.view("OTHER-0001").everyone.players, 2);
 });
 
-test("the player of the week has a star after their name once the week has finished, and pressing it says why", async () => {
+test("the weekly leaderboard counts only this week, starts again on Monday at 00:00 UTC, and shows last week's winner with a star", async () => {
   const online = await kickoffOnline();
   const [mya, jerkson, kemi] = [phone(online), phone(online), phone(online)];
   const group = await mya.groups.start({ name: "Sunday Ballers", playerName: "mya", plays: ["pl", "nba"] });
@@ -463,15 +467,18 @@ test("the player of the week has a star after their name once the week has finis
   await online.result(online.f.football, "2 – 1", { home: 2, away: 1 });
   for (const p of all) await p.carry();
 
-  // Who has the star on a board, and what pressing it says. Null if nobody has one.
-  const boardOf = (html, board) => html.match(new RegExp(`data-board-of="${board}"[^>]*>(.*?)</div>\\s*(<div data-board-of|<h2>Played)`, "s"))?.[1] ?? "";
-  const lineOf = (html, board) => {
-    const row = boardOf(html, board).match(/<td><span class="starred">([^<]+)<button type="button" class="star" data-week-star aria-expanded="false" aria-label="Player of the week">.*?<\/button><\/span>(?:<span class="tag">you<\/span>)?<\/td>.*?<\/tr><tr class="week-note(?: you)?" hidden><td><\/td><td colspan="4">([^<]+)<\/td><\/tr>/s);
-    assert.ok((boardOf(html, board).match(/data-week-star/g) ?? []).length <= 1, "at most one star on a board");
-    return row ? `${row[1]} | ${row[2]}` : null;
-  };
-  // The week is still running: no star anywhere.
-  assert.ok(!(await mya.league()).includes("Player of the week"));
+  const winnerOf = (html) => html.match(/<div class="glass winner"><span class="star">.*?<\/span><span>Last week's winner: <b>([^<]+)<\/b>(?:<span class="tag">you<\/span>)?, ([^<]+)<\/span><\/div>/s)?.slice(1, 3).join(" | ") ?? null;
+  // This week: the weekly leaderboard has only the players who scored this week. mya scored nothing, so she is not on it.
+  let html = await mya.league();
+  assert.deepEqual(rowsOf(html, "weekly"), ["1 Jerkson 3", "2 Kemi 1"]);
+  assert.equal(winnerOf(html), null, "no week has finished yet");
+  // Every point is on the main Leaderboard too, where the top three have medals. No star on any board.
+  assert.deepEqual(rowsOf(html, "everyone"), ["1 Jerkson 3", "2 Kemi 1", "3 mya 0 (you)"]);
+  assert.match(html, /<span class="medal" role="img" aria-label="1">🥇<\/span><\/td><td>Jerkson</);
+  assert.match(html, /<span class="medal" role="img" aria-label="3">🥉<\/span><\/td><td>mya</);
+  assert.ok(!html.includes("data-week-star"));
+  // Only the main Leaderboard has medals.
+  assert.ok(!(html.match(/data-board-of="weekly".*?<div data-board-of="group"/s)?.[0] ?? "").includes("medal"));
 
   // The Monday after (NOW is a Monday, so a week on). The robot has put later matches on the list, as it does.
   const later = async (weeks) => {
@@ -482,22 +489,20 @@ test("the player of the week has a star after their name once the week has finis
   await later(2);
   online.clock.now = NOW + 7 * 24 * HOUR;
   for (const p of all) await p.carry();
-  let html = await mya.league();
-  assert.equal(lineOf(html, "everyone"), "Jerkson | Player of the week: Jerkson, 3 points");
-  assert.equal(lineOf(html, "group"), "Jerkson | Player of the week: Jerkson, 3 points");
-  // Kemi's own group has only Kemi in it, who gained 1.
-  html = await kemi.league();
-  assert.equal(lineOf(html, "everyone"), "Jerkson | Player of the week: Jerkson, 3 points");
-  assert.equal(lineOf(html, "group"), "Kemi | Player of the week: Kemi, 1 point");
-  // Once the star has been pressed, the screen keeps showing why when it is drawn again.
-  const pressed = league(null, { ...(await kemi.ctx()), looking: { part: "table", board: "everyone", week: true } }).html;
-  assert.match(pressed, /aria-expanded="true"/);
-  assert.match(pressed, /<tr class="week-note"><td><\/td><td colspan="4">Player of the week: Jerkson, 3 points<\/td><\/tr>/);
-  // The leaderboard itself is unchanged by it.
-  assert.deepEqual(rowsOf(html, "everyone"), ["1 Jerkson 3", "2 Kemi 1 (you)", "3 mya 0"]);
+  html = await mya.league();
+  // The weekly leaderboard has started again, and last week's winner sits above it with the star.
+  assert.deepEqual(rowsOf(html, "weekly"), []);
+  assert.match(html, /Nobody has scored this week yet\./);
+  assert.equal(winnerOf(html), "Jerkson | 3 points");
+  assert.match(await jerkson.league(), /Last week's winner: <b>Jerkson<\/b><span class="tag">you<\/span>, 3 points/);
+  // The main Leaderboard keeps every point.
+  assert.deepEqual(rowsOf(html, "everyone"), ["1 Jerkson 3", "2 Kemi 1", "3 mya 0 (you)"]);
+  // The winner is of everybody, whichever group you are in.
+  assert.equal(winnerOf(await kemi.league()), "Jerkson | 3 points");
 
-  // A week after that, nobody played in the week just gone: the star is gone.
+  // A week after that, nobody scored in the week just gone: no winner to show.
   online.clock.now += 7 * 24 * HOUR;
   for (const p of all) await p.carry();
-  assert.ok(!(await mya.league()).includes("Player of the week"));
+  assert.equal(winnerOf(await mya.league()), null);
 });
+

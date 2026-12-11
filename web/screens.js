@@ -259,24 +259,24 @@ function nextCard(ctx, nextId) {
 const STAR = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>`;
 
 /**
- * A leaderboard. `best` is its player of the week ({ name, points }), or null: whoever gained the
- * most points in the last finished week, Monday to Sunday. They get a star after their
- * name, and pressing the star says why. `open` is whether that is showing.
- */
-/**
  * A name on a leaderboard always stays on one line. A long one is written smaller so it fits:
  * names can be up to 24 letters.
  */
 const nameSize = (name) => (String(name).length > 19 ? ' class="n3"' : String(name).length > 13 ? ' class="n2"' : "");
 
+/** The top three on the main leaderboard get a medal in place of their number. */
+const MEDALS = { 1: "🥇", 2: "🥈", 3: "🥉" };
+
 /**
- * @param more  for a leaderboard too long to show whole: "everyone" or "brand". It shows twenty
- *              rows, "Show more" brings the next twenty, and "Back" takes them away again.
+ * A leaderboard.
+ * @param more  for a leaderboard too long to show whole: "everyone", "weekly" or "brand". It shows
+ *              twenty rows, "Show more" brings the next twenty, and "Back" takes them away again.
  * @param shown  how many rows from the top are showing. The device keeps twenty more than this
  *              ready, so "Show more" shows them at once, without waiting for the server.
  *              Left out, every row the device has.
+ * @param medals  whether the top three get 🥇🥈🥉 in place of 1, 2 and 3.
  */
-function boardHtml(board, empty, best = null, open = false, more = null, shown = null) {
+function boardHtml(board, empty, { more = null, shown = null, medals = false } = {}) {
   if (board.rows.length === 0) return `<p class="small muted" style="margin-top:10px">${empty}</p>`;
   const kept = board.rows.filter((row) => !row.below);
   const top = shown === null ? kept : kept.slice(0, shown);
@@ -285,15 +285,24 @@ function boardHtml(board, empty, best = null, open = false, more = null, shown =
   const pager = more && (top.length > 20 || top.length < players) ? `<div class="pager">${top.length > 20 ? step(-20, "Back") : ""}${top.length < players ? step(20, "Show more") : ""}</div>` : "";
   // Your own row stays at the bottom when you are further down than the rows showing.
   const below = [...kept.slice(top.length).filter((row) => row.you).map((row) => ({ ...row, below: true })), ...board.rows.filter((row) => row.below)];
-  const line = (row) => {
-    const starred = best && row.name === best.name;
-    const star = starred ? `<button type="button" class="star" data-week-star aria-expanded="${open}" aria-label="Player of the week">${STAR}</button>` : "";
-    // Why, on a line of its own under the row, the full width of the leaderboard.
-    const why = starred ? `<tr class="week-note${row.you ? " you" : ""}"${open ? "" : " hidden"}><td></td><td colspan="4">Player of the week: ${esc(best.name)}, ${best.points} ${best.points === 1 ? "point" : "points"}</td></tr>` : "";
-    return `<tr class="${row.you ? "you" : ""}"><td>${row.place ?? "–"}</td><td${nameSize(row.name)}>${starred ? `<span class="starred">${esc(row.name)}${star}</span>` : esc(row.name)}${row.you ? '<span class="tag">you</span>' : ""}</td><td>${row.threes}</td><td>${row.ones}</td><td class="pts">${row.points}</td></tr>${why}`;
-  };
+  const place = (row) => (medals && MEDALS[row.place] ? `<span class="medal" role="img" aria-label="${row.place}">${MEDALS[row.place]}</span>` : (row.place ?? "–"));
+  const line = (row) => `<tr class="${row.you ? "you" : ""}"><td>${place(row)}</td><td${nameSize(row.name)}>${esc(row.name)}${row.you ? '<span class="tag">you</span>' : ""}</td><td>${row.threes}</td><td>${row.ones}</td><td class="pts">${row.points}</td></tr>`;
   const gap = below.length ? `<tr class="gap"><td colspan="5">…</td></tr>` : "";
   return `<div class="glass clip"><table class="table board"><thead><tr><th><span hidden>Place</span></th><th>Player</th><th>3-pt<span class="long"> predictions</span></th><th>1-pt<span class="long"> predictions</span></th><th>Points</th></tr></thead><tbody>${top.map(line).join("")}${gap}${below.map(line).join("")}</tbody></table></div>${pager}`;
+}
+
+/**
+ * The weekly leaderboard: only this week's points, Monday to Sunday. It starts again every Monday
+ * at 00:00 UTC. Last week's winner, the player of the week, is on a line of their own above it
+ * with a star: they may not have scored yet this week.
+ * `weekly` is { players, rows, winner } from the server, or missing before it has answered.
+ */
+function weeklyHtml(weekly, shown) {
+  const w = weekly ?? { players: 0, rows: [], winner: null };
+  const winner = w.winner
+    ? `<div class="glass winner"><span class="star">${STAR}</span><span>Last week's winner: <b>${esc(w.winner.name)}</b>${w.winner.you ? '<span class="tag">you</span>' : ""}, ${w.winner.points} ${w.winner.points === 1 ? "point" : "points"}</span></div>`
+    : "";
+  return `${winner}${boardHtml(w, "Nobody has scored this week yet.", { more: "weekly", shown })}<p class="small muted week-says">This week's points only. It starts again every Monday at 00:00 UTC. Every point also counts on the main Leaderboard.</p>`;
 }
 
 /**
@@ -328,7 +337,7 @@ function leagueReal(ctx) {
   // What the player last chose to look at, so the screen keeps it when it is drawn again. On a
   // phone the matches and the table take turns; on a wide screen they sit side by side.
   const part = ctx.looking?.part === "table" ? "table" : "matches";
-  const board = ctx.looking?.board === "group" ? "group" : "everyone";
+  const board = ["weekly", "group"].includes(ctx.looking?.board) ? ctx.looking.board : "everyone";
   const played = s.played.length
     ? `<div class="glass">${s.played.slice(0, 3).map((r) => playedRow(r)).join("")}</div>
     <p class="say-so"><a class="link" href="#/record">Every match you predicted</a></p>`
@@ -356,9 +365,10 @@ ${next ? `<div class="phone-only">${nextCard(ctx, nextId)}</div>` : ""}
   <section data-part-of="matches">${weekHtml({ ...ctx, fixtures: Object.fromEntries(ids.flatMap((id) => groupOf(ctx, id)).map((id) => [id, ctx.fixtures[id]])) })}</section>
   <section data-part-of="table">
     <h2>Leaderboard</h2>
-    <div class="chips" role="group" aria-label="Which leaderboard"><button type="button" data-board="everyone" aria-pressed="${board === "everyone"}">Everyone</button><button type="button" data-board="group" aria-pressed="${board === "group"}">My group</button></div>
-    <div data-board-of="everyone" style="margin-top:12px"${board === "everyone" ? "" : " hidden"}>${boardHtml(s.everyone, "Nobody has played yet.", s.week?.everyone, Boolean(ctx.looking?.week), "everyone", ctx.looking?.rows?.everyone ?? null)}</div>
-    <div data-board-of="group" style="margin-top:12px"${board === "group" ? "" : " hidden"}>${s.group ? boardHtml(s.group, "Nobody has played yet.", s.week?.group, Boolean(ctx.looking?.week)) : `<p class="small muted" style="margin-top:10px">You are not in a group yet. <a class="link" href="#/group">Start or join one</a>.</p>`}</div>
+    <div class="chips" role="group" aria-label="Which leaderboard"><button type="button" data-board="everyone" aria-pressed="${board === "everyone"}">Leaderboard</button><button type="button" data-board="weekly" aria-pressed="${board === "weekly"}">Weekly</button><button type="button" data-board="group" aria-pressed="${board === "group"}">Group</button></div>
+    <div data-board-of="everyone" style="margin-top:12px"${board === "everyone" ? "" : " hidden"}>${boardHtml(s.everyone, "Nobody has played yet.", { more: "everyone", shown: ctx.looking?.rows?.everyone ?? null, medals: true })}</div>
+    <div data-board-of="weekly" style="margin-top:12px"${board === "weekly" ? "" : " hidden"}>${weeklyHtml(s.weekly, ctx.looking?.rows?.weekly ?? null)}</div>
+    <div data-board-of="group" style="margin-top:12px"${board === "group" ? "" : " hidden"}>${s.group ? boardHtml(s.group, "Nobody has played yet.") : `<p class="small muted" style="margin-top:10px">You are not in a group yet. <a class="link" href="#/group">Start or join one</a>.</p>`}</div>
     <h2>Played</h2>
     ${played}
   </section>
@@ -1261,7 +1271,7 @@ ${next ? `<div class="phone-only">${nextCard(here, nextId)}</div>` : ""}
   <section data-part-of="table">
     <h2>Leaderboard</h2>
     <p class="fine muted" style="margin-top:6px">${people}. Only this brand's matches count here.</p>
-    ${boardHtml(board, "Nobody has scored in this brand yet.", null, false, "brand", ctx.looking?.rows?.brand ?? null)}
+    ${boardHtml(board, "Nobody has scored in this brand yet.", { more: "brand", shown: ctx.looking?.rows?.brand ?? null })}
   </section>
 </div>
 
