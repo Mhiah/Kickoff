@@ -561,7 +561,7 @@ test("level for the week, it goes to whoever joined Kickoff first; and a group h
 
 // ---- The weekly leaderboard
 
-test("the weekly leaderboard has only this week's points, starts again on Monday at 00:00 UTC, and carries last week's winner", async () => {
+test("the weekly leaderboard has only this week's points and starts again on Monday at 00:00 UTC", async () => {
   const s = await serverWithFixtures();
   const [ada, bola, chidi] = [await device(), await device(), await device()];
   await join(s, ada, "Ada");
@@ -584,22 +584,17 @@ test("the weekly leaderboard has only this week's points, starts again on Monday
     { place: 1, name: "Ada", threes: 1, ones: 0, points: 3, you: false },
     { place: 2, name: "Bola", threes: 0, ones: 1, points: 1, you: true },
   ]);
-  assert.equal(t.weekly.winner, null, "no week has finished yet");
 
   // One second before Monday 00:00 UTC it is still this week.
   s.clock.now = thisWeek + WEEK - 1;
   assert.deepEqual(names((await table(s, ada)).weekly), ["1 Ada 3", "2 Bola 1"]);
 
-  // At Monday 00:00 UTC it starts again, empty. Last week's winner is Ada, and every point is still on the main leaderboard.
+  // At Monday 00:00 UTC it starts again, empty, and every point is still on the main leaderboard.
   s.clock.now = thisWeek + WEEK;
   t = await table(s, ada);
   assert.deepEqual([t.weekly.from, t.weekly.players, t.weekly.rows], [thisWeek + WEEK, 0, []]);
-  assert.deepEqual(t.weekly.winner, { name: "Ada", points: 3, you: true });
   assert.deepEqual(names(t.everyone), ["1 Ada 3", "2 Bola 1", "3 Chidi 0"]);
 
-  // A week after that, nobody scored in the week just gone: no winner.
-  s.clock.now += WEEK;
-  assert.equal((await table(s, ada)).weekly.winner, null);
 });
 
 test("a long weekly leaderboard is sent from the top, with your own row if you are further down, and more when asked", async () => {

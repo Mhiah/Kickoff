@@ -169,7 +169,6 @@ Nothing below needs a wallet, an account or Kickoff's permission.
 - The top three on the main Leaderboard get 🥇🥈🥉.
 - A Weekly leaderboard counts only this week's points, so a new player can top it any week. It starts
   again every Monday at 00:00 UTC, and every point still counts on the main Leaderboard too.
-- Last week's winner, the player of the week, is shown above the Weekly leaderboard with a star.
 - Your record keeps every prediction, the hits and the misses, so calling a result means something.
 - After a match, a player can save a card of it as a picture: the final score, what they predicted,
   the points each prediction gave, and their place in the group. It is drawn on the phone and saved

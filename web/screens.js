@@ -256,7 +256,6 @@ function nextCard(ctx, nextId) {
  * { place (null until a pick of theirs has been scored), name, threes, ones, points, you }.
  * Only the top of a long board is sent, with your own row added if it is further down.
  */
-const STAR = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>`;
 
 /**
  * A name on a leaderboard always stays on one line. A long one is written smaller so it fits:
@@ -293,16 +292,11 @@ function boardHtml(board, empty, { more = null, shown = null, medals = false } =
 
 /**
  * The weekly leaderboard: only this week's points, Monday to Sunday. It starts again every Monday
- * at 00:00 UTC. Last week's winner, the player of the week, is on a line of their own above it
- * with a star: they may not have scored yet this week.
- * `weekly` is { players, rows, winner } from the server, or missing before it has answered.
+ * at 00:00 UTC. `weekly` is { players, rows } from the server, or missing before it has answered.
  */
 function weeklyHtml(weekly, shown) {
-  const w = weekly ?? { players: 0, rows: [], winner: null };
-  const winner = w.winner
-    ? `<div class="glass winner"><span class="star">${STAR}</span><span>Last week's winner: <b>${esc(w.winner.name)}</b>${w.winner.you ? '<span class="tag">you</span>' : ""}, ${w.winner.points} ${w.winner.points === 1 ? "point" : "points"}</span></div>`
-    : "";
-  return `${winner}${boardHtml(w, "Nobody has scored this week yet.", { more: "weekly", shown })}<p class="small muted week-says">This week's points only. It starts again every Monday at 00:00 UTC. Every point also counts on the main Leaderboard.</p>`;
+  const w = weekly ?? { players: 0, rows: [] };
+  return `${boardHtml(w, "Nobody has scored this week yet.", { more: "weekly", shown })}<p class="small muted week-says">This week's points only. It starts again every Monday at 00:00 UTC. Every point also counts on the main Leaderboard.</p>`;
 }
 
 /**

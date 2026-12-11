@@ -27,7 +27,6 @@
   --ll: #7b3fe4;             /* La Liga: purple */
   --sa: #0e9f6e;             /* Serie A: green */
   --nba: #f0b400;            /* NBA: yellow */
-  --gold: #d9a406;           /* the star after the name of the player of the week */
   --wnba: #f26a1b;           /* WNBA: orange */
   --red: #cf2338;            /* only for things that were refused */
   --code-bg: #17171c;
@@ -435,11 +434,7 @@ h1.under { margin-top: 6px; }
 .paid .say-so.warn { color: var(--ink); }
 .fine button.link { padding: 0; font-size: inherit; }
 /* The player of the week: a star after their name. Pressing it says why, under the name. */
-/* The weekly leaderboard: last week's winner on a line of their own above it, with a star. */
-.winner { display: flex; align-items: center; gap: 10px; padding: 12px 16px; margin-bottom: 12px; font-size: 15px; }
-.winner .star { color: var(--gold); line-height: 0; flex: none; }
-.winner .star svg { width: 18px; height: 18px; display: block; }
-.winner .tag { margin-left: 6px; }
+/* The weekly leaderboard. */
 .week-says { margin-top: 10px; }
 /* The top three on the main leaderboard: a medal in place of the number. */
 .table.board .medal { font-size: 17px; line-height: 1; }

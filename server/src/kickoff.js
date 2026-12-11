@@ -987,12 +987,11 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
      *   group     { players, rows }: the same for the group, in full, or null. For a group run by
      *             a brand it is the top of the group with this player's own row, like `everyone`,
      *             and each row also carries `players`, the ids that player picks with
-     *   weekly    { from, to, players, rows, winner }: the weekly leaderboard. Only points from
+     *   weekly    { from, to, players, rows }: the weekly leaderboard. Only points from
      *             matches that kick off this week, Monday 00:00 to Sunday 24:00 UTC, so it starts
      *             empty again every Monday at midnight UTC. Only players with a point this week
      *             are on it. `rows` is its top, with this player's own row (marked `below`) if
-     *             they are further down. `winner` is last week's player of the week among
-     *             everybody, { name, points, you }, or null.
+     *             they are further down.
      *   week      { from, to, everyone, group }: the last finished week, Monday to Sunday (UTC),
      *             and its player of the week among everybody and in the group, each
      *             { name, points, you } or null if nobody gained a point that week
@@ -1097,7 +1096,7 @@ export function createKickoff({ store, league, random = (n) => Math.floor(Math.r
       return {
         everyone: { players: all.length, rows: top },
         group: inGroup ? { players: inGroup.length, rows: groupRows } : null,
-        weekly: { from: thisWeek, to: thisWeek + WEEK, players: inWeek.length, rows: weekRows, winner: best(all) },
+        weekly: { from: thisWeek, to: thisWeek + WEEK, players: inWeek.length, rows: weekRows },
         week: { from: lastWeek, to: lastWeek + WEEK, everyone: best(all), group: inGroup ? best(inGroup) : null },
         you: { place: mine?.place ?? null, points: mine?.points ?? 0, threes: mine?.threes ?? 0, ones: mine?.ones ?? 0, wrong: played.filter((p) => p.points === 0 && !p.missed).length },
         played: played.slice(0, PLAYED_SHOWN),
