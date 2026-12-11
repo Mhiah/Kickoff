@@ -445,7 +445,7 @@ test("offline, the tables are what the phone last saw", async () => {
   assert.equal(mya.table.view("OTHER-0001").everyone.players, 2);
 });
 
-test("the weekly leaderboard counts only this week, starts again on Monday at 00:00 UTC, and shows last week's winner with a star", async () => {
+test("the weekly leaderboard counts only this week and starts again on Monday at 00:00 UTC", async () => {
   const online = await kickoffOnline();
   const [mya, jerkson, kemi] = [phone(online), phone(online), phone(online)];
   const group = await mya.groups.start({ name: "Sunday Ballers", playerName: "mya", plays: ["pl", "nba"] });
@@ -467,11 +467,9 @@ test("the weekly leaderboard counts only this week, starts again on Monday at 00
   await online.result(online.f.football, "2 – 1", { home: 2, away: 1 });
   for (const p of all) await p.carry();
 
-  const winnerOf = (html) => html.match(/<div class="glass winner"><span class="star">.*?<\/span><span>Last week's winner: <b>([^<]+)<\/b>(?:<span class="tag">you<\/span>)?, ([^<]+)<\/span><\/div>/s)?.slice(1, 3).join(" | ") ?? null;
   // This week: the weekly leaderboard has only the players who scored this week. mya scored nothing, so she is not on it.
   let html = await mya.league();
   assert.deepEqual(rowsOf(html, "weekly"), ["1 Jerkson 3", "2 Kemi 1"]);
-  assert.equal(winnerOf(html), null, "no week has finished yet");
   // Every point is on the main Leaderboard too, where the top three have medals. No star on any board.
   assert.deepEqual(rowsOf(html, "everyone"), ["1 Jerkson 3", "2 Kemi 1", "3 mya 0 (you)"]);
   assert.match(html, /<span class="medal" role="img" aria-label="1">🥇<\/span><\/td><td>Jerkson</);
@@ -490,19 +488,11 @@ test("the weekly leaderboard counts only this week, starts again on Monday at 00
   online.clock.now = NOW + 7 * 24 * HOUR;
   for (const p of all) await p.carry();
   html = await mya.league();
-  // The weekly leaderboard has started again, and last week's winner sits above it with the star.
+  // The weekly leaderboard has started again, empty. Nobody's name is shown for last week.
   assert.deepEqual(rowsOf(html, "weekly"), []);
   assert.match(html, /Nobody has scored this week yet\./);
-  assert.equal(winnerOf(html), "Jerkson | 3 points");
-  assert.match(await jerkson.league(), /Last week's winner: <b>Jerkson<\/b><span class="tag">you<\/span>, 3 points/);
+  assert.ok(!html.includes("Last week") && !html.includes("Player of the week"));
   // The main Leaderboard keeps every point.
   assert.deepEqual(rowsOf(html, "everyone"), ["1 Jerkson 3", "2 Kemi 1", "3 mya 0 (you)"]);
-  // The winner is of everybody, whichever group you are in.
-  assert.equal(winnerOf(await kemi.league()), "Jerkson | 3 points");
-
-  // A week after that, nobody scored in the week just gone: no winner to show.
-  online.clock.now += 7 * 24 * HOUR;
-  for (const p of all) await p.carry();
-  assert.equal(winnerOf(await mya.league()), null);
 });
 
