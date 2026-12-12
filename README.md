@@ -98,14 +98,14 @@ Counted on **12 December 2026** by a job that runs by itself once a day. The rec
 | | |
 | --- | --- |
 | **Players** | **59** on the Leaderboard |
-| **Total points** | **640**, every player's points added together |
-| **Total games predicted** | **1,178**: 867 football and 311 basketball |
+| **Total points** | **684**, every player's points added together |
+| **Total games predicted** | **1,331**: 1,012 football and 319 basketball |
 
 - **One name, one player.** A name can be taken only once on Kickoff, so no player is counted twice.
-- The predictions were made on **235 real matches**: 173 football and 62 basketball. Every one was locked on X Layer before kickoff.
-- **46 players** have predictions on X Layer so far. The rest have joined and not had a prediction locked yet.
-- **1,163 predictions** have been opened by the robot and scored. No player had to come back for it.
-- The Leaderboard on the website shows 645 points in all. The number above is the one counted from X Layer.
+- The predictions were made on **270 real matches**: 206 football and 64 basketball. Every one was locked on X Layer before kickoff.
+- **47 players** have predictions on X Layer so far. The rest have joined and not had a prediction locked yet.
+- **1,311 predictions** have been opened by the robot and scored. No player had to come back for it.
+- The Leaderboard on the website shows 689 points in all. The number above is the one counted from X Layer.
 <!-- traction:end -->
 
 **We ran our own brand group to prove what we are pitching:** that a brand or community can
