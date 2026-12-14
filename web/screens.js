@@ -1301,6 +1301,7 @@ export function frame() {
 </aside>
 <header class="top">
   <a class="mark" href="#/">${MARK}Kickoff</a>
+  <span class="live">Live on OKX X Layer &amp; TapeOut DeWEB</span>
   <div class="right"><a class="where" href="#/group" data-where>Your group</a>${TOGGLE}</div>
 </header>
 <main id="view" tabindex="-1"></main>
