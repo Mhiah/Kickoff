@@ -315,7 +315,7 @@ test("the same answers come back when the node is asked over the web", async () 
 
 // ---- asking more than one node
 
-const tableFrom = (...nodes) => tableFromXLayer({ nodes: nodes.map((n) => n.ask), league: LEAGUE, circuits: CIRCUITS });
+const tableFrom = (...nodes) => tableFromXLayer({ nodes: nodes.map((n) => n.ask), league: LEAGUE, circuits: CIRCUITS, waits: [0, 0, 0] });
 /** The same honest season, held by several nodes: what honest nodes of one chain are. */
 async function sameSeason(count) {
   const { inbox, files } = await honestSeason();
@@ -383,6 +383,22 @@ test("a node that goes quiet part way through the check is named as not answerin
   const [a, b] = await sameSeason(2);
   b.node.failOn = "eth_call";
   assert.deepEqual((await tableFrom(a.node, b.node)).nodes, { asked: 2, agreed: 1, down: ["node 2"] });
+});
+
+test("a busy node that turns some questions away for a moment is asked again, and still counts", async () => {
+  const [a, b, c] = await sameSeason(3);
+  b.node.busy = 5; // the next five questions go unanswered, then it answers again
+  c.node.busy = 1000; // this one never comes back
+  const got = await tableFrom(a.node, b.node, c.node);
+  assert.deepEqual(lines(got.table), ["1 ada 7", "2 bola 4", "3 chidi 1"]);
+  assert.deepEqual(got.nodes, { asked: 3, agreed: 2, down: ["node 3"] });
+});
+
+test("asking again never hides a different answer", async () => {
+  const [a, b] = await sameSeason(2);
+  b.node.busy = 3;
+  b.node.entries.pop();
+  await assert.rejects(tableFrom(a.node, b.node), /different answers/);
 });
 
 test("when no node answers there is no table", async () => {

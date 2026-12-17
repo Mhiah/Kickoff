@@ -258,7 +258,7 @@ export async function fetchSiteFile({ node, sites = XLAYER.sites, account, path,
  *   files   for each match with a result: { match, path, found } and, if the file could not be
  *           used, why
  */
-export async function tableFromXLayer({ node = XLAYER.node, nodes = null, mailbox = XLAYER.mailbox, sites = XLAYER.sites, league, circuits, players = [] }) {
+export async function tableFromXLayer({ node = XLAYER.node, nodes = null, mailbox = XLAYER.mailbox, sites = XLAYER.sites, league, circuits, players = [], waits = CHECK_WAITS }) {
   // One node, as before, or several that have to agree (see below).
   const asked = (nodes?.length ? nodes : [node]).map((n, i) => ({ name: nameOf(n, i), rpc: connect(n) }));
   const start = await commonBlock(asked);
@@ -294,7 +294,7 @@ export async function tableFromXLayer({ node = XLAYER.node, nodes = null, mailbo
     circuits,
     players,
   });
-  const checked = await crossCheck({ first, others: start.up.slice(1), calls: rpc.calls, block: inbox.block });
+  const checked = await crossCheck({ first, others: start.up.slice(1), calls: rpc.calls, block: inbox.block, waits });
   const nodesSaid = { asked: asked.length, agreed: checked.agreed, down: [...start.down, ...checked.down] };
   return { ...built, account: inbox.account, chainId: inbox.chainId, block: inbox.block, messages: inbox.messages, files, nodes: nodesSaid };
 }
@@ -351,22 +351,34 @@ function recording(rpc) {
 /** How many questions are put to a checking node at once. */
 const AT_ONCE = 6;
 
-async function crossCheck({ first, others, calls, block }) {
+/**
+ * How long to wait, in milliseconds, before asking a checking node again when it does not answer.
+ * Public nodes turn away anyone who asks too much, too fast, for a moment. The check is thousands
+ * of questions, so a node that goes quiet for a moment is asked again, after a wait, before it is
+ * counted as down. Only silence is asked again: a different answer is never retried away.
+ */
+const CHECK_WAITS = Object.freeze([1000, 3000, 10000, 30000]);
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+async function crossCheck({ first, others, calls, block, waits = CHECK_WAITS }) {
   let agreed = 1;
   const down = [];
   for (const other of others) {
     let answered = true;
     for (let i = 0; i < calls.length && answered; i += AT_ONCE) {
       const batch = calls.slice(i, i + AT_ONCE);
-      const theirs = await Promise.all(
-        batch.map((call) =>
-          other.rpc("eth_call", call.params).then(
-            (result) => ({ result }),
-            // A contract refusing a question the first node answered is a different answer, not silence.
-            (error) => (refused(error) ? { result: null } : { silent: true }),
-          ),
-        ),
-      );
+      const ask = (call) =>
+        other.rpc("eth_call", call.params).then(
+          (result) => ({ result }),
+          // A contract refusing a question the first node answered is a different answer, not silence.
+          (error) => (refused(error) ? { result: null } : { silent: true }),
+        );
+      let theirs = await Promise.all(batch.map(ask));
+      for (const wait of waits) {
+        if (!theirs.some((t) => t.silent)) break;
+        await pause(wait);
+        theirs = await Promise.all(batch.map((call, k) => (theirs[k].silent ? ask(call) : theirs[k])));
+      }
       if (theirs.some((t) => t.silent)) {
         answered = false;
         break;

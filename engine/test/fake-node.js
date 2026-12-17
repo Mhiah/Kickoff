@@ -47,6 +47,7 @@ export class FakeNode {
     this.servesLogs = true;
     this.changeLogs = (logs) => logs;
     this.failOn = null; // a method name to fail on, as a node that is down would
+    this.busy = 0; // how many of the next questions to a contract go unanswered, as a busy public node does
     this.asked = [];
     this.ask = this.ask.bind(this);
   }
@@ -122,6 +123,10 @@ export class FakeNode {
   async ask(method, params = []) {
     this.asked.push(method);
     if (method === this.failOn) throw new Error("the node did not answer");
+    if (method === "eth_call" && this.busy > 0) {
+      this.busy--;
+      throw new Error("too many requests");
+    }
     if (method === "eth_chainId") return `0x${this.chainId.toString(16)}`;
     if (method === "eth_blockNumber") return `0x${this.head.toString(16)}`;
     if (method === "eth_call") return hex(this.call(params[0]));
