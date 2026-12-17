@@ -5,7 +5,7 @@ they have predicted. Once a day a job counts them and adds a line here. It also 
 [Traction](../README.md#traction) part of the README.
 
 The points and the games predicted are counted from Kickoff's record on X Layer and nothing else.
-The job asks two X Layer nodes run by different people, and writes nothing unless they agree.
+The job asks three X Layer nodes (OKX's two and dRPC's), and writes nothing unless at least two of them answer and agree.
 The players on the Leaderboard are the website's own count, because names are kept by Kickoff's
 server and not on chain. A name can be taken only once, so no player is counted twice.
 

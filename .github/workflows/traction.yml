@@ -1,7 +1,8 @@
 # Kickoff's traction, counted once a day.
 #
-# It reads Kickoff's record on X Layer from two nodes run by different people, which have to
-# agree, and counts: the players, all their points added together, and the games they have
+# It reads Kickoff's record on X Layer from three nodes: OKX's two (rpc.xlayer.tech and
+# xlayerrpc.okx.com) and dRPC's (xlayer.drpc.org). At least two have to answer and agree, so one
+# node being down does not stop the count. Then it counts: the players, all their points added together, and the games they have
 # predicted, split into football and basketball. It asks the website for one more number, how many
 # players are on the Leaderboard, because names are kept by Kickoff's server and not on chain.
 #
@@ -44,7 +45,8 @@ jobs:
   count:
     name: "Traction: ${{ github.event_name == 'schedule' && 'write' || inputs.step }}"
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Reading the whole record takes longer as it grows.
+    timeout-minutes: 40
     env:
       WRITE: ${{ (github.event_name == 'schedule' || inputs.step == 'write') && 'yes' || 'no' }}
     steps:
@@ -57,10 +59,11 @@ jobs:
 
       - name: Count
         run: |
+          NODES="--node https://rpc.xlayer.tech --node https://xlayerrpc.okx.com --node https://xlayer.drpc.org"
           if [ "$WRITE" = "yes" ]; then
-            node engine/bin/traction.js --write
+            node engine/bin/traction.js $NODES --write
           else
-            node engine/bin/traction.js
+            node engine/bin/traction.js $NODES
           fi
 
       - name: Save the day
