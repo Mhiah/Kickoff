@@ -102,9 +102,12 @@ jobs:
       - name: Is the robot already awake?
         id: check
         run: |
-          # Another run of the robot that is working right now, other than this one. Test runs do not count.
-          others=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow robot.yml --status in_progress --limit 20 --json databaseId,event \
-            --jq "[.[] | select(.databaseId != $GITHUB_RUN_ID and (.event == \"schedule\" or .event == \"workflow_dispatch\"))] | length")
+          # Another run of the robot that has not finished, other than this one: working, or still
+          # waiting in GitHub's queue. A run handed over by the last one can wait in the queue for half
+          # an hour; counting only working runs once let this check wake a second robot beside it.
+          # Test runs do not count.
+          others=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/robot.yml/runs?per_page=30" \
+            --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID and .status != \"completed\" and (.event == \"schedule\" or .event == \"workflow_dispatch\"))] | length")
           if [ "$HANDOVER" = "true" ]; then
             echo "Started by the previous run, which is finishing."
             echo "go=yes" >> "$GITHUB_OUTPUT"

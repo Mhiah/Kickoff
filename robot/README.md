@@ -255,6 +255,9 @@ Every run's report is on its own page.
 - **GitHub's own timer could not be relied on.** In the robot's first seven hours it did not fire
   once. So the robot keeps itself awake: one run works for about five and a half hours, then
   starts the next and stops. GitHub's timer is kept only as a safety net, to wake the robot if it
-  ever stops. If both failed, the list would simply stop updating until someone pressed
+  ever stops. On 20 December the safety net woke a second robot while the next run was still
+  waiting in GitHub's queue, so two ran side by side for a day. Nothing was scored wrong, because
+  only one copy of each lock and result counts, but the wallet paid twice. The safety net now
+  counts queued runs too. If both failed, the list would simply stop updating until someone pressed
   **Run workflow**. Nothing would be lost, and picks would still close on time, because the server
   does that by itself.
